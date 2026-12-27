@@ -16,7 +16,7 @@
 <main><div class="hero3"><div><div class="eyeline">Columnar analytics · experimental</div>
 <h1>Bloodframe</h1><p>Filter rows, group values and compute rolling statistics with a Blood kernel.</p>
 <a class="primary" href="#demo">Try the demo ↓</a><a href="https://github.com/Bloodstride-Labs/bloodframe#readme">Read the API ↗</a></div>
-<figure><canvas id="volume" data-model="bloodframe" width="720" height="640" aria-hidden="true"></canvas><button id="rotate" type="button">Pause rotation</button></figure></div>
+<figure><canvas id="volume" data-model="bloodframe" width="720" height="640" role="img" aria-label="Database with a query table"></canvas><button id="rotate" type="button">Pause rotation</button></figure></div>
 <div class="features"><article><span class="eyeline">01</span><h3>Filter</h3><p>Keep stable row IDs through inclusive range filters and null checks.</p></article><article><span class="eyeline">02</span><h3>Aggregate</h3><p>Calculate count, sum and extrema in a single scan of selected IDs.</p></article><article><span class="eyeline">03</span><h3>Window</h3><p>Track a moving sum and valid count with constant extra space.</p></article></div>
 <h2 id="demo">Live demo</h2>
 <p>Explore a synthetic table of 120 readings. The threshold controls the grouped results. The chart shows a rolling mean over the original sequence, skipping missing readings.</p>

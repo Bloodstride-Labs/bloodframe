@@ -228,3 +228,16 @@ Pass the same options to csvReader for a round trip. The Blood writer always quo
 Use `api.pivot(rowKeys,colKeys,values,height,width,{valid})` with zero-based Uint32Array category codes, Int32Array values and optional Uint8Array validity. At row-major position r × width + c, rows counts input rows, counts counts valid readings and sums holds an exact int64 total. This separates absent combinations from all-null cells and cancellation to zero. Out-of-range keys are rejected. The cell limit defaults to 250,000 and cannot exceed one million.
 
 Use `api.topByGroup(rowKeys,values,height,k,valid)` for original row IDs in descending value order. Equal scores retain source order, missing values are excluded and empty groups remain empty. The Blood stable sort retains a full uint32 permutation (four bytes per input row) plus sort workspace. The result stores at most k IDs per group. Encode missing keys as a separate category before calling.
+
+## Page a filtered table
+
+```js
+const page = table.query({
+  where: [{name:'units',min:1}],
+  orderBy: [{name:'amount',descending:true,nulls:'last'}, {name:'units'}],
+  project: ['id','amount'], offset: 0, limit: 25
+})
+console.log(page.total, page.ids, page.table.column('id'))
+```
+
+The query uses Blood selection, gather and stable order. Filters are inclusive int32 ranges combined with AND and omit missing readings. Sorts accept int32 fields, with earlier keys taking precedence. Equal keys retain input order. Any field can be projected. The returned table owns the selected data and ids retain source positions. Total counts matches before pagination. The query materializes matching row indices before it applies the page limit.

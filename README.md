@@ -24,6 +24,34 @@ console.log([...groups]) // 1n, 3n, 3n, 3n, 1n, 4n, 4n, 4n
 console.log([...table.rolling(v, 3, valid)]) // 3n, 1n, 3n, 1n, 7n, 2n
 ```
 
+### Why filtering first changes a rolling mean
+
+A missing row still takes up a position in a three-row window. The second
+zero here is a real measurement. At index 3 the original window contains a
+missing value, 30 and 0. Filtering first pulls 10 back into that window.
+
+Save this as `check-example.mjs` at the repository root and run
+`node check-example.mjs`.
+
+```js
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createBloodframe} from './web/bloodframe.mjs'
+const lib = await createBloodframe(await readFile('./web/bloodframe.wasm'))
+const values = Int32Array.of(10, 0, 30, 0, 50)
+const valid = Uint8Array.of(1, 0, 1, 1, 1)
+function mean(pairs, i) {
+  const count = pairs[2*i + 1]
+  return count === 0n ? null : Number(pairs[2*i]) / Number(count)
+}
+const original = lib.rolling(values, 3, valid)
+assert.equal(mean(original, 2), 20)
+assert.equal(mean(original, 3), 15)
+const compact = values.filter((_, i) => valid[i])
+assert.equal(mean(lib.rolling(compact, 3), 2), 40 / 3)
+assert.equal(mean(lib.rolling(values, 3, new Uint8Array(5)), 2), null)
+```
+
 ## API contract
 
 - Selection uses inclusive signed 32-bit bounds and preserves input order. The validity byte array may be empty or omitted for all valid. Zero marks a missing row. Output capacity must cover all rows.

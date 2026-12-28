@@ -1,0 +1,75 @@
+name: Bloodframe ABI pilot
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Read base commit's bundled module
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git show "${BASE_SHA}:web/bloodframe.wasm" > "$RUNNER_TEMP/bloodframe-base.wasm"
+          printf 'Base commit: %s\nCandidate checkout: %s\n' "$BASE_SHA" "$(git rev-parse HEAD)"
+          sha256sum "$RUNNER_TEMP/bloodframe-base.wasm"
+      - name: Install the same digest-pinned Blood compiler as Verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/abi-blood"
+          curl --retry 3 -fsSL -o "$RUNNER_TEMP/abi-blood.tgz" https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz
+          echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  $RUNNER_TEMP/abi-blood.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/abi-blood.tgz" -C "$RUNNER_TEMP/abi-blood" --no-same-owner --no-same-permissions
+          find "$RUNNER_TEMP/abi-blood" -name blood -type f -printf '%h\n' >> "$GITHUB_PATH"
+      - name: Fetch immutable BloodKit 0.1.2 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/abi-bloodkit"
+          curl --retry 3 -fsSL -o "$RUNNER_TEMP/abi-bloodkit.tgz" https://registry.npmjs.org/@viktosou/bloodkit/-/bloodkit-0.1.2.tgz
+          echo "ac66f4c06ca0d08adbdce4eff77410c54d0e71b105ee5d0567fd62d72cd4a567876f6d4137bda5e0b56a9f7a5acf296bb293e32f23dc46bca7a7bb22fd117d4f  $RUNNER_TEMP/abi-bloodkit.tgz" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/abi-bloodkit.tgz" -C "$RUNNER_TEMP/abi-bloodkit" --no-same-owner --no-same-permissions
+      - name: Ensure the runner has the Wasm linker
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Match the package version from Bloodframe's successful Verify run
+          # 52237163676. APT checks hashes from signed Ubuntu package indexes.
+          if ! command -v wasm-ld; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends 'lld=1:18.0-59~exp2'
+          fi
+          wasm-ld --version
+      - name: Build proposed module from source
+        working-directory: native
+        shell: bash
+        run: |
+          set -euo pipefail
+          blood --version
+          command -v wasm-ld
+          wasm-ld --version
+          blood build bloodframe --emit cdylib --opt 3 --target wasm32-unknown-unknown -o "$RUNNER_TEMP/bloodframe-candidate.wasm"
+      - name: Compare public signatures and verify local fixture diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/abi-pilot.mjs \
+            "$RUNNER_TEMP/abi-bloodkit/package/src/cli.js" \
+            "$RUNNER_TEMP/bloodframe-base.wasm" \
+            "$RUNNER_TEMP/bloodframe-candidate.wasm"

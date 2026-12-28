@@ -165,3 +165,11 @@ test "group quality ignores missing payloads and clears empty groups" {
     assert out[3]==2 && out[4]==0 && out[5]==1
     assert out[6]==0 && out[7]==0 && out[8]==0
 }
+
+test "delimited writer and scanner" {
+    let cells: Vec<u8> = [97,0,98,0]
+    let out = Vec.filled<u8>(7,0)
+    assert write_cells(cells,2,9,mut out)==7 && out[3]==9
+    let codes = Vec.filled<u8>(7,0)
+    assert step_delimited(out,9,0,mut codes)==3 && codes[3]==2
+}

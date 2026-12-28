@@ -182,3 +182,21 @@ for(let n=0;n<100;n++){
   assert.throws(()=>[...src.csvChunks()],/Ambiguous/)
   assert.throws(()=>[...src.csvChunks({delimiter:'+'})])
 }
+
+{
+  const g=Uint32Array.of(0,1,0,0,1),c=Uint32Array.of(1,0,1,2,0)
+  const v=Int32Array.of(3,-4,-3,100,-4),ok=Uint8Array.of(1,1,1,0,1)
+  const result=f.pivot(g,c,v,2,3,{valid:ok})
+  assert.deepEqual([...result.rows],[0,2,1,2,0,0])
+  assert.deepEqual([...result.counts],[0,2,0,2,0,0])
+  assert.deepEqual([...result.sums],[0n,0n,0n,-8n,0n,0n])
+  assert.deepEqual(f.topByGroup(g,v,3,2,ok),[[0,2],[1,4],[]])
+  assert.throws(()=>f.pivot(g,c,v,2,3,{maxCells:5}))
+  assert.throws(()=>f.pivot(g,c,v,2,2))
+  for(let t=0;t<100;t++){
+    const a=Uint32Array.from({length:100},()=>next()%7)
+    const b=Int32Array.from(a,()=>next()%25-12)
+    const ids=f.topByGroup(a,b,7,4)
+    for(let i=0;i<7;i++)assert.deepEqual(ids[i],Array.from(a.keys()).filter(j=>a[j]===i).sort((j,k)=>b[k]-b[j]).slice(0,4))
+  }
+}

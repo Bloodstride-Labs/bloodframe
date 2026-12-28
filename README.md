@@ -222,3 +222,9 @@ await pipeline(table.csvChunks(options),createWriteStream('out.psv',{flags:'wx'}
 ```
 
 Pass the same options to csvReader for a round trip. The Blood writer always quotes fields and escapes quotes. Delimiters include comma, tab, pipe and semicolon. A real value matching the null marker is rejected. Empty strings count as missing by default. The table remains resident, while each encoded batch is limited to 4 MiB and 500,000 cells. Tune batchRows (default 512). For all-or-nothing delivery, write to a temporary file and rename after success.
+
+## Pivot measures and rank rows within groups
+
+Use `api.pivot(rowKeys,colKeys,values,height,width,{valid})` with zero-based Uint32Array category codes, Int32Array values and optional Uint8Array validity. At row-major position r × width + c, rows counts input rows, counts counts valid readings and sums holds an exact int64 total. This separates absent combinations from all-null cells and cancellation to zero. Out-of-range keys are rejected. The cell limit defaults to 250,000 and cannot exceed one million.
+
+Use `api.topByGroup(rowKeys,values,height,k,valid)` for original row IDs in descending value order. Equal scores retain source order, missing values are excluded and empty groups remain empty. The Blood stable sort retains a full uint32 permutation (four bytes per input row) plus sort workspace. The result stores at most k IDs per group. Encode missing keys as a separate category before calling.

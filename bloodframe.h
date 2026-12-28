@@ -24,6 +24,7 @@ extern "C" {
 
 extern int32_t bf_gather(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, const uint32_t *ids_ptr, size_t ids_len, int32_t *dst_ptr, size_t dst_len, uint8_t *flags_ptr, size_t flags_len);
 extern int32_t bf_group(const uint32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint32_t *ids_ptr, size_t ids_len, uint32_t groups, int64_t *out_ptr, size_t out_len);
+extern int32_t bf_profile(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);
 extern int32_t bf_select(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int32_t low, int32_t high, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_window(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t width, int64_t *out_ptr, size_t out_len);
 

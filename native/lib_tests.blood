@@ -83,3 +83,12 @@ test "gather preserves null payloads and order and checks every ID first" {
     assert gather(values,[],ids,mut out,mut flags) == 4
     for i in 0..4 { assert flags[i] == 1 }
 }
+
+test "a missing zero is not a measurement" {
+    let v: Vec<i32> = [0,0,-5,10]
+    let flags: Vec<u8> = [1,0,1,1]
+    let out = Vec.filled<i64>(5,55)
+    assert profile(v,flags[0..2],mut out) == -1 && out[0] == 55
+    assert profile(v,flags,mut out) == 1
+    assert out[1] == 1 && out[2] == 1 && out[3] == -5 && out[4] == 10
+}

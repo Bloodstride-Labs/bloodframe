@@ -48,3 +48,14 @@ for(let n=0;n<100;n++){
   assert.throws(()=>f.gather(new Int32Array(),Uint32Array.of(0)),RangeError)
 }
 console.log('100 gather reference cases and boundary checks passed')
+
+for(let n=0;n<100;n++){
+  const v=Int32Array.from({length:n},()=>next()%21-10)
+  const flags=Uint8Array.from(v,()=>next()%3)
+  const real=v.filter((_,i)=>flags[i])
+  assert.deepEqual(f.profile(v,flags),{rows:n,missing:n-real.length,zeros:real.filter(x=>x===0).length,
+    min:real.length?Math.min(...real):null,max:real.length?Math.max(...real):null})
+}
+assert.equal(f.profile(Int32Array.of(0,0)).zeros,2)
+assert.equal(f.profile(Int32Array.of(0,0),new Uint8Array(2)).min,null)
+assert.throws(()=>f.profile(Int32Array.of(1),new Uint8Array(2)))

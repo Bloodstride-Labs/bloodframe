@@ -152,3 +152,16 @@ test "required columns retain only complete rows" {
     assert required_rows(flags,4,mut ids)==2 && ids[0]==0 && ids[1]==3
     assert required_rows([],4,mut ids)==4
 }
+
+test "group quality ignores missing payloads and clears empty groups" {
+    let keys: Vec<u32> = [1,0,1,0]
+    let values: Vec<i32> = [0,88,4,0]
+    let valid: Vec<u8> = [1,0,1,0]
+    let out = Vec.filled<u32>(9,77)
+    assert group_quality(keys,values,valid,1,mut out)==-1 && out[0]==77
+    assert group_quality(keys,values,valid,3,mut out[0..8])==-1 && out[0]==77
+    assert group_quality(keys,values,valid,3,mut out)==3
+    assert out[0]==2 && out[1]==2 && out[2]==0
+    assert out[3]==2 && out[4]==0 && out[5]==1
+    assert out[6]==0 && out[7]==0 && out[8]==0
+}

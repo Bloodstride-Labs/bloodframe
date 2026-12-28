@@ -200,3 +200,16 @@ for(let n=0;n<100;n++){
     for(let i=0;i<7;i++)assert.deepEqual(ids[i],Array.from(a.keys()).filter(j=>a[j]===i).sort((j,k)=>b[k]-b[j]).slice(0,4))
   }
 }
+
+{
+  const t=f.fromRows([['id','a','b'],['X','1','3'],['Y','2',''],['Z','1','2'],['W','1','2']])
+  const options={where:[{name:'a',min:1}],orderBy:[{name:'a'},{name:'b',descending:true}],project:['id','b']}
+  const page=t.query({...options,offset:1,limit:2})
+  assert.equal(page.total,4)
+  assert.deepEqual([...page.ids],[2,3])
+  assert.deepEqual(page.table.column('id').values,['Z','W'])
+  assert.deepEqual([...t.query({orderBy:[{name:'b',nulls:'first'}]}).ids],[1,2,3,0])
+  assert.equal(t.query({where:[{name:'a',min:9}]}).table.length,0)
+  assert.throws(()=>t.query({where:[{name:'id'}]}))
+  assert.throws(()=>t.query({project:['b','b']}))
+}

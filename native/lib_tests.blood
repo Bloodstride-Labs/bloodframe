@@ -173,3 +173,14 @@ test "delimited writer and scanner" {
     let codes = Vec.filled<u8>(7,0)
     assert step_delimited(out,9,0,mut codes)==3 && codes[3]==2
 }
+
+test "group rolling output in observation order" {
+    let keys: Vec<u32>=[0,1,0,0]
+    let x: Vec<i32>=[7,-3,4,8]
+    let ok: Vec<u8>=[1,1,0,1]
+    let work=Vec.filled<u32>(6,77)
+    let out=Vec.filled<i64>(8,99)
+    assert group_window(keys,x,ok,2,2,mut work[0..5],mut out)==-1 && out[0]==99
+    assert group_window(keys,x,ok,2,2,mut work,mut out)==4
+    assert out[2]==-3 && out[4]==7 && out[6]==8 && out[7]==1
+}

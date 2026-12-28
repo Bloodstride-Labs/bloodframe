@@ -227,3 +227,23 @@ for(let n=0;n<100;n++){
   const empty=l.merge(r,'id',{rightKey:'code',include:['price']}).table
   assert.equal(empty.length,2)
 }
+
+{
+  for(let k=0;k<160;k++){
+    const keys=Uint32Array.from({length:k},()=>next()%9)
+    const values=Int32Array.from(keys,()=>next()|0)
+    const valid=Uint8Array.from(keys,()=>next()%3?1:0)
+    const width=k%11+1
+    const got=f.groupedRolling(keys,values,10,width,valid)
+    const queues=Array.from({length:10},()=>[])
+    for(let i=0;i<keys.length;i++){
+      const q=queues[keys[i]]
+      q.push(valid[i]?values[i]:null)
+      if(q.length>width)q.shift()
+      const keep=q.filter(v=>v!==null)
+      assert.equal(got[2*i],BigInt(keep.reduce((a,b)=>a+b,0)))
+      assert.equal(got[2*i+1],BigInt(keep.length))
+    }
+  }
+  assert.throws(()=>f.groupedRolling(Uint32Array.of(2),Int32Array.of(3),2,1))
+}

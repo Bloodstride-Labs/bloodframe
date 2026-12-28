@@ -10,5 +10,9 @@ int main(void) {
     assert(out[1] == 3 && out[5] == 4);
     assert(bf_window(v, 3, valid, 3, 3, out, 6) == 3);
     assert(out[4] == 7 && out[5] == 2);
+    int32_t picked[2];
+    uint8_t flags[2];
+    assert(bf_gather(v,3,valid,3,ids,2,picked,2,flags,2)==2);
+    assert(picked[0]==3 && picked[1]==4 && flags[0] && flags[1]);
     return 0;
 }

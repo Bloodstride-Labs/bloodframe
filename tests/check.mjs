@@ -27,3 +27,24 @@ assert.throws(()=>f.select(Int32Array.of(1),7,4))
 assert.throws(()=>f.rolling(Int32Array.of(1),0))
 assert.throws(()=>f.group(Uint32Array.of(0),Int32Array.of(1),Uint32Array.of(1),1))
 console.log('300 differential cases passed for selection, grouping and rolling windows')
+
+for(let n=0;n<100;n++){
+  const values=Int32Array.from({length:n+1},()=>next()|0).subarray(1)
+  const valid=Uint8Array.from({length:n},()=>next()%3)
+  const ids=Uint32Array.from({length:n*2},()=>next()%n)
+  const result=f.gather(values,ids,valid)
+  assert.deepEqual([...result.values],Array.from(ids,i=>values[i]))
+  assert.deepEqual([...result.valid],Array.from(ids,i=>valid[i]))
+}
+{
+  const values=Int32Array.of(7,8,0), ids=Uint32Array.of(9,2,1,0,2).subarray(1)
+  const picked=f.gather(values,ids,new Uint8Array(3))
+  assert.deepEqual([...picked.valid],[0,0,0,0])
+  assert.deepEqual([...f.gather(values,ids).valid],[1,1,1,1])
+  assert.deepEqual([...picked.values],[0,8,7,0])
+  assert.throws(()=>f.gather(values,Uint32Array.of(1,3)),RangeError)
+  assert.throws(()=>f.gather(values,ids,new Uint8Array(1)),RangeError)
+  assert.throws(()=>f.gather(values,Int32Array.of(-1)),TypeError)
+  assert.throws(()=>f.gather(new Int32Array(),Uint32Array.of(0)),RangeError)
+}
+console.log('100 gather reference cases and boundary checks passed')

@@ -65,3 +65,21 @@ test "partial windows skip nulls and retain exact sums" {
     assert out[4] == 2147483647 && out[5] == 1
     assert out[6] == 0 && out[7] == 0
 }
+
+test "gather preserves null payloads and order and checks every ID first" {
+    let values: Vec<i32> = [10, -7, 0]
+    let valid: Vec<u8> = [1, 0, 2]
+    let ids: Vec<u32> = [2, 1, 0, 2]
+    let bad: Vec<u32> = [0, 1, 3]
+    let out = Vec.filled<i32>(4, 44)
+    let flags = Vec.filled<u8>(4, 55)
+    assert gather(values,valid,bad,mut out,mut flags) == -1
+    assert gather(values,valid,ids,mut out[0..3],mut flags) == -1
+    assert gather(values,valid,ids,mut out,mut flags[0..3]) == -1
+    for i in 0..4 { assert out[i] == 44 && flags[i] == 55 }
+    assert gather(values,valid,ids,mut out,mut flags) == 4
+    assert out[0] == 0 && out[1] == -7 && out[2] == 10 && out[3] == 0
+    assert flags[0] == 2 && flags[1] == 0 && flags[2] == 1 && flags[3] == 2
+    assert gather(values,[],ids,mut out,mut flags) == 4
+    for i in 0..4 { assert flags[i] == 1 }
+}

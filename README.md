@@ -241,3 +241,14 @@ console.log(page.total, page.ids, page.table.column('id'))
 ```
 
 The query uses Blood selection, gather and stable order. Filters are inclusive int32 ranges combined with AND and omit missing readings. Sorts accept int32 fields, with earlier keys taking precedence. Equal keys retain input order. Any field can be projected. The returned table owns the selected data and ids retain source positions. Total counts matches before pagination. The query materializes matching row indices before it applies the page limit.
+
+## Materialize a joined table
+
+```js
+const result = orders.merge(customers, 'customer_id', {
+  rightKey:'id', how:'left', include:['name','region'], prefix:'customer_'
+})
+console.log(result.table.column('customer_region'), result.pairs)
+```
+
+The Blood hash join returns original position pairs. The new table carries all left fields and selected right fields with independent validity masks. Unmatched right rows are missing, including string fields. Null keys never match. Inner, left and anti joins preserve source order and expand duplicate matches. An anti join emits left columns only. Choose nonconflicting names. Use maxRows and maxCells to reject expansion before allocating the result. Defaults are one million rows and five million cells.

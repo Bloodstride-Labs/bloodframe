@@ -213,3 +213,17 @@ for(let n=0;n<100;n++){
   assert.throws(()=>t.query({where:[{name:'id'}]}))
   assert.throws(()=>t.query({project:['b','b']}))
 }
+
+{
+  const l=f.fromRows([['id','name'],['1','one'],['2','two'],['','missing']])
+  const r=f.fromRows([['code','name','price'],['1','A','0'],['1','B',''],['','C','4']])
+  const {table,pairs}=l.merge(r,'id',{rightKey:'code',how:'left'})
+  assert.deepEqual([...pairs],[0,0,0,1,1,-1,2,-1])
+  assert.deepEqual(table.column('right_name').values,['A','B','',''])
+  assert.deepEqual([...table.column('right_price').valid],[1,0,0,0])
+  assert.deepEqual(l.merge(r,'id',{rightKey:'code',how:'anti'}).table.column('name').values,['two','missing'])
+  assert.throws(()=>l.merge(r,'id',{rightKey:'code',prefix:''}))
+  assert.throws(()=>l.merge(r,'id',{rightKey:'code',maxCells:3}))
+  const empty=l.merge(r,'id',{rightKey:'code',include:['price']}).table
+  assert.equal(empty.length,2)
+}

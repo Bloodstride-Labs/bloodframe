@@ -145,7 +145,41 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       }))
       return {table:result,ids,total}
     }
-    return Object.freeze({length,column,csvChunks,query,
+
+    function merge(other,key,{rightKey=key,how='inner',prefix='right_',maxRows=1000000,
+      maxCells=5000000,include}={}){
+      if(typeof prefix!=='string'||!Number.isSafeInteger(maxCells)||maxCells<1||
+         !other||!Array.isArray(other.schema))throw TypeError('Invalid merge options')
+      const names=include??(how==='anti'?[]:other.schema.map(c=>c.name).filter(k=>k!==rightKey))
+      if(!Array.isArray(names)||new Set(names).size!==names.length||
+         how==='anti'&&names.length)throw RangeError('Invalid right projection')
+      const available=new Set(other.schema.map(c=>c.name))
+      for(const name of names)if(!available.has(name)||fields.has(prefix+name))
+        throw Error('Missing or conflicting column '+name)
+      const left=fields.get(key),right=other.column(rightKey)
+      if(left?.type!=='int32'||right.type!=='int32')throw TypeError('Join requires int32 keys')
+      if(!Number.isSafeInteger(maxRows)||maxRows<0)throw RangeError('Invalid row budget')
+      const budget=Math.min(maxRows,Math.floor(maxCells/(fields.size+names.length)))
+      const pairs=join(left.values,right.values,{how,maxRows:budget,
+        leftValid:left.valid,rightValid:right.valid})
+      const count=pairs.length/2
+      function projectColumn(col,name,side){
+        const valid=new Uint8Array(count)
+        const values=col.type==='int32'?new Int32Array(count):Array(count).fill('')
+        for(let i=0;i<count;i++){
+          const row=pairs[2*i+side]
+          if(row>=0&&(!col.valid.length||col.valid[row])){
+            values[i]=col.values[row]
+            valid[i]=1
+          }
+        }
+        return {name,type:col.type,values,valid}
+      }
+      const result=Array.from(fields.values(),c=>projectColumn(c,c.name,0))
+      for(const name of names)result.push(projectColumn(other.column(name),prefix+name,1))
+      return {table:table(result),pairs}
+    }
+    return Object.freeze({length,column,csvChunks,query,merge,
       schema:Object.freeze([...fields.values()].map(({name,type})=>Object.freeze({name,type}))),
       join(other,key,{rightKey=key,how='inner',maxRows=1000000}={}){
         const left=column(key),right=other.column(rightKey)

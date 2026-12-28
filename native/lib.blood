@@ -61,3 +61,21 @@ pub fn rolling(values: [i32], valid: [u8], width: u32, mut out: [i64]) -> i32 {
     }
     n.to_i32()
 }
+
+// Preserve the payload and validity byte for every requested row, including nulls.
+// Callers must provide two disjoint outputs that overlap neither input.
+@export("bf_gather")
+pub fn gather(values: [i32], valid: [u8], ids: [u32], mut dst: [i32], mut flags: [u8]) -> i32 {
+    let n = ids.len
+    if n > LIMIT || values.len > LIMIT || dst.len < n || flags.len < n ||
+       (valid.len != 0 && valid.len != values.len) { return -1 }
+    for i in 0..n {
+        if ids[i].to_u64() >= values.len { return -1 }
+    }
+    for i in 0..n {
+        let row = ids[i].to_u64()
+        dst[i] = values[row]
+        if valid.len == 0 { flags[i] = 1 } else { flags[i] = valid[row] }
+    }
+    n.to_i32()
+}

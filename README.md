@@ -1,6 +1,8 @@
 # Bloodframe
 
-Build a columnar analytics engine in Blood. The first working layer filters nullable integer columns, computes grouped statistics and summarizes rolling windows. [Try the interactive table](https://bloodstride-labs.vercel.app/bloodframe) or [pick a task](https://github.com/Bloodstride-Labs/bloodframe/issues).
+Filter nullable integer columns, retrieve source rows, compute grouped statistics and summarize rolling windows in Blood. [Try the interactive table](https://bloodframe.vercel.app) or [pick a task](https://github.com/Bloodstride-Labs/bloodframe/issues).
+
+[Order analysis roadmap](ROADMAP.md)
 
 ## Run the example
 
@@ -51,6 +53,23 @@ const compact = values.filter((_, i) => valid[i])
 assert.equal(mean(lib.rolling(compact, 3), 2), 40 / 3)
 assert.equal(mean(lib.rolling(values, 3, new Uint8Array(5)), 2), null)
 ```
+
+## Look up source rows
+
+Use `gather(values, ids, valid)` to retrieve a second column after filtering or to reorder rows for a report. With the `table` instance above, a repeated ID repeats its result.
+
+```js
+const amounts = Int32Array.of(25, 8, 0)
+const ids = Uint32Array.of(2, 1, 0, 2)
+const present = Uint8Array.of(1, 0, 1)
+const picked = table.gather(amounts, ids, present)
+console.log([...picked.values]) // [0, 8, 25, 0]
+console.log([...picked.valid])  // [1, 0, 1, 1]
+```
+
+The second result is missing. Its stored payload of 8 must be ignored. The first and last zeros are valid amounts. Omitting validity or passing an empty array marks every source row valid. Otherwise the length must match the values, and the original validity bytes are preserved.
+
+The native `bf_gather` accepts a signed 32-bit column, validity bytes and unsigned 32-bit row IDs. Both output buffers must hold at least the requested row count. Outputs must be disjoint from one another and all inputs. It checks lengths, capacity and every ID before writing. It returns the number gathered, including zero, or −1 on invalid input. The adapter throws on failure and returns two non-overlapping views of a fresh buffer on success.
 
 ## API contract
 

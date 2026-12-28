@@ -28,6 +28,21 @@ assert.throws(()=>f.rolling(Int32Array.of(1),0))
 assert.throws(()=>f.group(Uint32Array.of(0),Int32Array.of(1),Uint32Array.of(1),1))
 console.log('300 differential cases passed for selection, grouping and rolling windows')
 
+{
+  const valuesBuffer=Int32Array.of(99,3,-2,0,88)
+  const keysBuffer=Uint32Array.of(99,0,1,1,88)
+  const validBuffer=Uint8Array.of(9,1,0,1,8)
+  const idsBuffer=Uint32Array.of(99,0,2,88)
+  const values=valuesBuffer.subarray(1,4),keys=keysBuffer.subarray(1,4)
+  const valid=validBuffer.subarray(1,4),ids=idsBuffer.subarray(1,3)
+  const guarded=[valuesBuffer.slice(),keysBuffer.slice(),validBuffer.slice(),idsBuffer.slice()]
+
+  assert.deepEqual([...f.select(values,0,3,valid)],[0,2])
+  assert.deepEqual([...f.group(keys,values,ids,3)],[1n,3n,3n,3n,1n,0n,0n,0n,0n,0n,0n,0n])
+  assert.deepEqual([...f.rolling(values,2,valid)],[3n,1n,3n,1n,0n,1n])
+  assert.deepEqual([valuesBuffer,keysBuffer,validBuffer,idsBuffer],guarded)
+}
+
 for(let n=0;n<100;n++){
   const values=Int32Array.from({length:n+1},()=>next()|0).subarray(1)
   const valid=Uint8Array.from({length:n},()=>next()%3)

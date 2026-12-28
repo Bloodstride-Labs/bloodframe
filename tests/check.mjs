@@ -171,3 +171,14 @@ for(let n=0;n<100;n++){
   }
   assert.deepEqual(counts,expected)
 }
+
+{
+  const opts={nullMarker:'NULL',delimiter:'|',types:{code:'utf8',amount:'int32'}}
+  const src=f.fromRows([['code','amount'],['01|α','0'],['','NULL'],['a"\nb','-1']],opts)
+  const reader=f.csvReader(opts)
+  for(const chunk of src.csvChunks({...opts,batchRows:1}))for(const byte of chunk)reader.push(Uint8Array.of(byte))
+  const copy=reader.finish()
+  for(const name of ['code','amount'])assert.deepEqual(copy.column(name),src.column(name))
+  assert.throws(()=>[...src.csvChunks()],/Ambiguous/)
+  assert.throws(()=>[...src.csvChunks({delimiter:'+'})])
+}

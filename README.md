@@ -206,3 +206,17 @@ console.log(Object.keys(api))
 ~~~
 
 The workflow subpath exports run for the file workflow. Use `python tests/package_check.py` for a clean offline installation and consumer check.
+
+## Stream a table to a delimited file
+
+```js
+import {load} from './node.mjs'
+import {pipeline} from 'node:stream/promises'
+import {createWriteStream} from 'node:fs'
+const api = await load()
+const options = {delimiter:'|', nullMarker:'NULL', types:{id:'utf8'}}
+const table = api.fromRows([['id','note'],['001','a|b'],['002','NULL']],options)
+await pipeline(table.csvChunks(options),createWriteStream('out.psv',{flags:'wx'}))
+```
+
+Pass the same options to csvReader for a round trip. The Blood writer always quotes fields and escapes quotes. Delimiters include comma, tab, pipe and semicolon. A real value matching the null marker is rejected. Empty strings count as missing by default. The table remains resident, while each encoded batch is limited to 4 MiB and 500,000 cells. Tune batchRows (default 512). For all-or-nothing delivery, write to a temporary file and rename after success.

@@ -29,5 +29,7 @@ int main(void) {
     uint32_t quality[6];
     assert(bf_quality(k,3,v,3,valid,3,2,quality,6)==2);
     assert(quality[0]==2 && quality[1]==1 && quality[4]==0);
+    uint8_t packed[]={97,0,98,0}, csv_out[7];
+    assert(bf_write(packed,4,2,9,csv_out,7)==7 && csv_out[3]==9);
     return 0;
 }

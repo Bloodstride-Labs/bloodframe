@@ -23,5 +23,8 @@ int main(void) {
     assert(pairs[1]==0 && pairs[3]==-1 && pairs[5]==2);
     uint8_t csv[]={34,120,34,10}, ops[4];
     assert(bf_csv_step(csv,4,0,ops,4)==0 && ops[1]==1 && ops[3]==3);
+    uint32_t selected[6];
+    assert(bf_unique(v,3,valid,3,1,selected,6)==3);
+    assert(bf_required(valid,3,3,selected,3)==2 && selected[1]==2);
     return 0;
 }

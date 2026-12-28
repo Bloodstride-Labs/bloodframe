@@ -9,6 +9,7 @@ function table(){
   }}
 }
 const fields={
+  order:{value:'source'},
   minimum:{value:'20'},window:{value:'7'},cut:{},width:{},picked:{},summary:{},
   sample:table(),groups:table(),series:{getContext(){return {clearRect(){},fillRect(){}}}}
 }
@@ -30,3 +31,11 @@ minimum.oninput()
 assert.equal(sample.rows.length,10)
 assert.deepEqual(groups.rows,initial)
 console.log('Source row preview, missing readings, empty filter and restoration passed')
+
+for(const mode of ['asc','desc']){
+  fields.order.value=mode
+  fields.order.onchange()
+  const ordered=expected.slice().sort((a,b)=>(mode==='asc'?1:-1)*(a[1]-b[1]))
+  assert.deepEqual(sample.rows.map(r=>[+r[0].textContent,+r[2].textContent]),ordered.slice(0,10))
+  assert.deepEqual(groups.rows,initial)
+}

@@ -15,5 +15,8 @@ int main(void) {
     assert(bf_gather(v,3,valid,3,ids,2,picked,2,flags,2)==2);
     assert(picked[0]==3 && picked[1]==4 && flags[0] && flags[1]);
     assert(bf_profile(v,3,valid,3,out,5)==1 && out[1]==1 && out[3]==3);
+    uint32_t sorted[6];
+    assert(bf_order(v,3,valid,3,1,0,sorted,6)==3);
+    assert(sorted[0]==2 && sorted[1]==0 && sorted[2]==1);
     return 0;
 }

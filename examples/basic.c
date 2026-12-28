@@ -14,5 +14,6 @@ int main(void) {
     uint8_t flags[2];
     assert(bf_gather(v,3,valid,3,ids,2,picked,2,flags,2)==2);
     assert(picked[0]==3 && picked[1]==4 && flags[0] && flags[1]);
+    assert(bf_profile(v,3,valid,3,out,5)==1 && out[1]==1 && out[3]==3);
     return 0;
 }

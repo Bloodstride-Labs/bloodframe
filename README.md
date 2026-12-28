@@ -4,6 +4,18 @@ Filter nullable integer columns, retrieve source rows, compute grouped statistic
 
 [Order analysis roadmap](ROADMAP.md)
 
+## Audit and summarize transaction exports by group
+
+Read JSON records from Csvstride, profile a nullable integer column and calculate count, sum, minimum and maximum for each category. Missing amounts stay separate from zero and group totals keep their exact integer digits.
+
+~~~sh
+node tools/analyze.mjs examples/input.json region amount
+~~~
+
+Run from the repository root with Node.js 22 or newer. The result goes to standard output. Redirect it to a new file to use it in another tool. The command accepts regular files up to 8 MiB. Pass the group and amount field names after the filename. Blank strings and null are missing. The native bf_profile fills five int64 slots for row count, missing, zeros, minimum and maximum. Ignore extrema when all values are missing. Its JavaScript wrapper returns null extrema. Invalid shapes return −1 before writes. Supply non-overlapping buffers.
+
+Import the named function `run` from `./tools/analyze.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Run the example
 
 Use Node 22+ and Python 3 from the checkout root.

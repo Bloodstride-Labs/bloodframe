@@ -79,3 +79,32 @@ pub fn gather(values: [i32], valid: [u8], ids: [u32], mut dst: [i32], mut flags:
     }
     n.to_i32()
 }
+
+// [rows, missing, valid zeroes, min, max]. No extrema when every row is missing.
+@export("bf_profile")
+pub fn profile(values: [i32], valid: [u8], mut out: [i64]) -> i32 {
+    let n = values.len
+    if n > LIMIT || (valid.len != 0 && valid.len != n) || out.len < 5 { return -1 }
+    let missing: i64 = 0
+    let zeros: i64 = 0
+    let lo: i64 = 0
+    let hi: i64 = 0
+    let seen = false
+    for i in 0..n {
+        if valid.len != 0 && valid[i] == 0 {
+            missing += 1
+        } else {
+            let v = values[i].to_i64()
+            if !seen || v < lo { lo = v }
+            if !seen || v > hi { hi = v }
+            if v == 0 { zeros += 1 }
+            seen = true
+        }
+    }
+    out[0] = n.to_i64()
+    out[1] = missing
+    out[2] = zeros
+    out[3] = lo
+    out[4] = hi
+    1
+}

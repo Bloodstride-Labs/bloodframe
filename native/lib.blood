@@ -263,3 +263,55 @@ pub fn csv_step(src: [u8], state: i32, mut actions: [u8]) -> i32 {
     }
     mode
 }
+
+// Stable source IDs, null keys distinct. Use the tail of the sort buffer
+// as a bitmap once the permutation has been computed.
+@export("bf_unique")
+pub fn unique_rows(keys: [i32], valid: [u8], last: u8, mut ids: [u32]) -> i32 {
+    let n = keys.len
+    if last > 1 || n > LIMIT || ids.len < 2*n ||
+       (valid.len != 0 && valid.len != n) { return -1 }
+    if order(keys,valid,0,0,mut ids) < 0 { return -1 }
+    for i in 0..n { ids[n+i] = 0 }
+    for i in 0..n {
+        let row = ids[i].to_u64()
+        let keep = true
+        if valid.len == 0 || valid[row] != 0 {
+            if (last == 0 && i > 0) || (last == 1 && i+1 < n) {
+                let neighbor = if last == 1 { i+1 } else { i-1 }
+                let other = ids[neighbor].to_u64()
+                if valid.len == 0 || valid[other] != 0 { keep = keys[row] != keys[other] }
+            }
+        }
+        if keep { ids[n+row] = 1 }
+    }
+    let used: u64 = 0
+    for i in 0..n {
+        if ids[n+i] == 1 {
+            ids[used] = i.to_u32()
+            used += 1
+        }
+    }
+    used.to_i32()
+}
+
+// Column-major validity bytes. Omitted columns are entirely valid.
+@export("bf_required")
+pub fn required_rows(flags: [u8], rows: u32, mut out: [u32]) -> i32 {
+    let n = rows.to_u64()
+    if n > LIMIT || out.len < n { return -1 }
+    if n == 0 { return if flags.len == 0 { 0 } else { -1 } }
+    if flags.len % n != 0 { return -1 }
+    let used: u64 = 0
+    for i in 0..n {
+        let keep = true
+        for j in 0..flags.len/n {
+            if flags[j*n+i] == 0 { keep = false }
+        }
+        if keep {
+            out[used] = i.to_u32()
+            used += 1
+        }
+    }
+    used.to_i32()
+}

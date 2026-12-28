@@ -134,3 +134,21 @@ test "csv state spans quotes and CRLF boundaries" {
     assert csv_step(next,2,mut out)==2
     assert csv_step(start,1,mut out)==-1
 }
+
+test "deduplication keeps input order, nulls are independent" {
+    let keys: Vec<i32> = [9,4,9,2]
+    let flags: Vec<u8> = [0,1,0,1]
+    let ids = Vec.filled<u32>(8,99)
+    assert unique_rows(keys,[],1,mut ids[0..7]) == -1 && ids[0] == 99
+    assert unique_rows(keys,[],0,mut ids) == 3 && ids[0]==0 && ids[1]==1 && ids[2]==3
+    assert unique_rows(keys,[],1,mut ids) == 3 && ids[0]==1 && ids[1]==2 && ids[2]==3
+    assert unique_rows(keys,flags,1,mut ids) == 4
+    assert unique_rows([],[],0,mut ids)==0
+}
+test "required columns retain only complete rows" {
+    let flags: Vec<u8> = [1,0,1,1,1,1,0,1]
+    let ids = Vec.filled<u32>(4,99)
+    assert required_rows(flags,3,mut ids)==-1 && ids[0]==99
+    assert required_rows(flags,4,mut ids)==2 && ids[0]==0 && ids[1]==3
+    assert required_rows([],4,mut ids)==4
+}

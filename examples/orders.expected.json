@@ -1,0 +1,44 @@
+{
+  "accepted": [
+    1,
+    2,
+    3
+  ],
+  "rejected": [
+    [
+      0,
+      "duplicate"
+    ],
+    [
+      4,
+      "duplicate"
+    ],
+    [
+      5,
+      "missing amount"
+    ],
+    [
+      6,
+      "missing event"
+    ]
+  ],
+  "groups": [
+    {
+      "region": "West, HQ",
+      "count": 1,
+      "sum": "0",
+      "sources": [
+        1
+      ]
+    },
+    {
+      "region": "East",
+      "count": 2,
+      "sum": "40",
+      "sources": [
+        2,
+        3
+      ]
+    }
+  ]
+}

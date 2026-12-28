@@ -11,6 +11,23 @@ Match orders to customers, keep unmatched orders or isolate missing references. 
 
 For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
 
+## Reconcile orders before aggregation
+
+[Open order cleaning](https://bloodframe.vercel.app/workbench/?mode=orders). Use the [example](examples/orders.csv) with event, region and amount headers. Choose the first or last occurrence, then reject incomplete rows. The default is last. Each region total lists its original zero-based source IDs. Download the accepted rows, rejected rows with reasons, or full JSON. Only open trusted CSV in spreadsheets.
+
+| Source | Result with last-event-wins |
+| --- | --- |
+| 0 | Replaced by row 2 |
+| 1 | Kept, zero is valid |
+| 2 and 3 | Kept, East totals 45 − 5 = 40 |
+| 4 | Replaced by row 5 even though row 5 is incomplete |
+| 5 | Missing amount |
+| 6 | Missing event ID |
+
+[Expected output](examples/orders.expected.json). Invalid numeric text rejects the file. Empty fields represent nulls. The browser input is limited to 1 MiB.
+
+For direct use, unique(keys, valid, policy) keeps stable source IDs for int32 keys. Null keys remain distinct. Pass all chunks through the CSV reader before deduplicating. required(rowCount, validityColumns) selects rows valid in every supplied byte column. Omitted or empty validity columns impose no constraint. Both return Uint32Array IDs for gather. Native bf_unique needs 2N unsigned slots, a 0 or 1 last flag, and separate input storage. bf_required uses column-major validity bytes and N slots. Both return the count or −1 on invalid dimensions or flags.
+
 ## Audit and summarize transaction exports by group
 
 Read JSON records from Csvstride, profile a nullable integer column and calculate count, sum, minimum and maximum for each category. Missing amounts stay separate from zero and group totals keep their exact integer digits.

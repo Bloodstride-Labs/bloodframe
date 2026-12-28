@@ -139,3 +139,21 @@ console.log('428 stable order cases passed')
   }
   console.log('CSV split boundaries, schema checks and 600 differential joins passed')
 }
+
+for(let n=0;n<120;n++){
+  const keys=Int32Array.from({length:n},()=>next()%8)
+  const ok=Uint8Array.from(keys,()=>next()%3)
+  for(const policy of ['first','last']){
+    const expected=new Map()
+    for(let i=0;i<n;i++)if(ok[i]&&(policy==='last'||!expected.has(keys[i])))expected.set(keys[i],i)
+    assert.deepEqual([...f.unique(keys,ok,policy)],Array.from(keys.keys()).filter(i=>!ok[i]||expected.get(keys[i])===i))
+  }
+}
+assert.deepEqual([...f.required(4,[Uint8Array.of(1,0,1,1),Uint8Array.of(1,1,0,1)])],[0,3])
+assert.deepEqual([...f.required(2,[undefined,new Uint8Array()])],[0,1])
+assert.deepEqual([...f.required(4,[new Uint8Array(4)])],[])
+assert.throws(()=>f.required(2,[new Uint8Array(1)]))
+const batch=f.csvReader()
+for(const part of ['event\n9\n4\n','9\n2'])batch.push(new TextEncoder().encode(part))
+assert.deepEqual([...f.unique(batch.finish().column('event').values)],[1,2,3])
+console.log('240 duplicate-policy comparisons and required-field checks passed')

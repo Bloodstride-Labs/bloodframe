@@ -252,3 +252,7 @@ console.log(result.table.column('customer_region'), result.pairs)
 ```
 
 The Blood hash join returns original position pairs. The new table carries all left fields and selected right fields with independent validity masks. Unmatched right rows are missing, including string fields. Null keys never match. Inner, left and anti joins preserve source order and expand duplicate matches. An anti join emits left columns only. Choose nonconflicting names. Use maxRows and maxCells to reject expansion before allocating the result. Defaults are one million rows and five million cells.
+
+## Roll through interleaved observations
+
+`api.groupedRolling(keys,values,groups,width,valid)` emits pairs of int64 sums and valid counts in source order. Keys are dense Uint32Array codes, values are Int32Array, and validity is an optional Uint8Array. A width of three includes the current and previous two rows for that key. A null occupies a position but adds nothing. Partial first windows are included. Use the count to distinguish an all-null window from a measured zero. The native bf_group_window call uses n + groups uint32 scratch slots and 2n int64 output slots, with no per-group width allocation.

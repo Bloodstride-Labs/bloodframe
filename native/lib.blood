@@ -395,3 +395,55 @@ pub fn write_cells(src: [u8], width: u32, delimiter: u8, mut dst: [u8]) -> i32 {
     }
     j.to_i32()
 }
+
+// Stable counting scatter makes each group's previous W rows contiguous.
+// Output remains in the order of the original observations.
+@export("bf_group_window")
+pub fn group_window(keys: [u32], values: [i32], valid: [u8], groups: u32,
+                    width: u32, mut scratch: [u32], mut out: [i64]) -> i32 {
+    let n=values.len
+    let g=groups.to_u64()
+    let w=width.to_u64()
+    if keys.len!=n || n>LIMIT || g==0 || g>LIMIT || w==0 ||
+       (valid.len!=0 && valid.len!=n) || scratch.len<n+g || out.len<2*n { return -1 }
+    for i in 0..n {
+        if keys[i]>=groups { return -1 }
+    }
+    for j in 0..g { scratch[j]=0 }
+    for i in 0..n { scratch[keys[i].to_u64()]+=1 }
+    let start: u32=0
+    for j in 0..g {
+        let count=scratch[j]
+        scratch[j]=start
+        start+=count
+    }
+    for i in 0..n {
+        let j=keys[i].to_u64()
+        scratch[g+scratch[j].to_u64()]=i.to_u32()
+        scratch[j]+=1
+    }
+    let first: u64=0
+    for j in 0..g {
+        let sum: i64=0
+        let count: i64=0
+        let end=scratch[j].to_u64()
+        for p in first..end {
+            if p-first>=w {
+                let old=scratch[g+p-w].to_u64()
+                if valid.len==0 || valid[old]!=0 {
+                    sum-=values[old].to_i64()
+                    count-=1
+                }
+            }
+            let i=scratch[g+p].to_u64()
+            if valid.len==0 || valid[i]!=0 {
+                sum+=values[i].to_i64()
+                count+=1
+            }
+            out[2*i]=sum
+            out[2*i+1]=count
+        }
+        first=end
+    }
+    n.to_i32()
+}

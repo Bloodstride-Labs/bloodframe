@@ -31,5 +31,8 @@ int main(void) {
     assert(quality[0]==2 && quality[1]==1 && quality[4]==0);
     uint8_t packed[]={97,0,98,0}, csv_out[7];
     assert(bf_write(packed,4,2,9,csv_out,7)==7 && csv_out[3]==9);
+    uint32_t state[5];
+    assert(bf_group_window(k,3,v,3,valid,3,2,2,state,5,out,6)==3);
+    assert(out[2]==3 && out[3]==1 && out[4]==4);
     return 0;
 }

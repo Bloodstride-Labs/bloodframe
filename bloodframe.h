@@ -26,6 +26,7 @@ extern int32_t bf_csv_step(const uint8_t *src_ptr, size_t src_len, int32_t state
 extern int32_t bf_delimited(const uint8_t *src_ptr, size_t src_len, uint8_t delimiter, int32_t state, uint8_t *actions_ptr, size_t actions_len);
 extern int32_t bf_gather(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, const uint32_t *ids_ptr, size_t ids_len, int32_t *dst_ptr, size_t dst_len, uint8_t *flags_ptr, size_t flags_len);
 extern int32_t bf_group(const uint32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint32_t *ids_ptr, size_t ids_len, uint32_t groups, int64_t *out_ptr, size_t out_len);
+extern int32_t bf_group_window(const uint32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t groups, uint32_t width, uint32_t *scratch_ptr, size_t scratch_len, int64_t *out_ptr, size_t out_len);
 extern int32_t bf_join(const int32_t *left_ptr, size_t left_len, const uint8_t *lv_ptr, size_t lv_len, const int32_t *right_ptr, size_t right_len, const uint8_t *rv_ptr, size_t rv_len, uint32_t mode, int32_t *scratch_ptr, size_t scratch_len, int32_t *out_ptr, size_t out_len);
 extern int32_t bf_order(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint8_t desc, uint8_t first, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_profile(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);

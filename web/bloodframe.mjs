@@ -373,6 +373,17 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       if(!(keys instanceof Uint32Array && values instanceof Int32Array && ids instanceof Uint32Array)) throw TypeError('Invalid typed columns')
       return call([keys,values,ids],BigInt64Array,4*positive(groups),(a,d,n)=>4*e.bf_group(...a,groups,d,n))
     },
+
+    groupedRolling(keys,values,groups,width,valid=new Uint8Array()){
+      columns(values,valid);positive(groups);positive(width)
+      if(!(keys instanceof Uint32Array)||keys.length!==values.length)
+        throw TypeError('Expected equally long uint32 keys and int32 values')
+      const n=keys.length,work=n+groups
+      return call([keys,values,valid],BigInt64Array,2*n+Math.ceil(work/2),(a,p)=>{
+        const rows=e.bf_group_window(...a,groups,width,p+16*n,work,p,2*n)
+        return rows===n?2*n:-1
+      })
+    },
     rolling(values,width,valid=new Uint8Array()) {
       columns(values,valid)
       positive(width)

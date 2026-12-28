@@ -1,0 +1,59 @@
+name: Native C ABI check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+
+jobs:
+  abi-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Extract pinned pre-#77 header (old consumer baseline)
+        env:
+          OLD_SHA: 1c2bf609e4a1308269148cd383f8402f525319e3
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abi-old"
+          git show "${OLD_SHA}:bloodframe.h" > "$RUNNER_TEMP/abi-old/bloodframe.h"
+          sha256sum "$RUNNER_TEMP/abi-old/bloodframe.h"
+          grep -c 'extern int32_t bf_' "$RUNNER_TEMP/abi-old/bloodframe.h"
+      - name: Install the pinned Blood toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/blood"
+          curl --retry 3 -fsSL -o "$RUNNER_TEMP/blood.tgz" https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz
+          echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  $RUNNER_TEMP/blood.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/blood.tgz" -C "$RUNNER_TEMP/blood"
+          find "$RUNNER_TEMP/blood" -name blood -type f -printf '%h\n' >> "$GITHUB_PATH"
+      - name: Build candidate shared library from the checkout
+        working-directory: native
+        shell: bash
+        run: |
+          set -euo pipefail
+          blood --version
+          blood build bloodframe --emit cdylib --opt 3 -o "$RUNNER_TEMP/bloodframe-candidate.so"
+          sha256sum "$RUNNER_TEMP/bloodframe-candidate.so"
+      - name: Compile old-header consumer against the candidate library
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang --version
+          # -I order matters: the pinned old header wins even though the
+          # checkout's current bloodframe.h is also on the include path.
+          clang -Wall -Wextra -Werror -I"$RUNNER_TEMP/abi-old" -I. \
+            examples/abi-consumer.c "$RUNNER_TEMP/bloodframe-candidate.so" \
+            -o "$RUNNER_TEMP/abi-consumer"
+          clang -E -I"$RUNNER_TEMP/abi-old" -I. examples/abi-consumer.c | grep -c 'extern int32_t bf_'
+      - name: Run the native ABI consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          LD_LIBRARY_PATH="$RUNNER_TEMP" "$RUNNER_TEMP/abi-consumer"

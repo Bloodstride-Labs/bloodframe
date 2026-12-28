@@ -18,5 +18,10 @@ int main(void) {
     uint32_t sorted[6];
     assert(bf_order(v,3,valid,3,1,0,sorted,6)==3);
     assert(sorted[0]==2 && sorted[1]==0 && sorted[2]==1);
+    int32_t scratch[17], pairs[6];
+    assert(bf_join(v,3,valid,3,v,3,valid,3,1,scratch,17,pairs,6)==3);
+    assert(pairs[1]==0 && pairs[3]==-1 && pairs[5]==2);
+    uint8_t csv[]={34,120,34,10}, ops[4];
+    assert(bf_csv_step(csv,4,0,ops,4)==0 && ops[1]==1 && ops[3]==3);
     return 0;
 }

@@ -160,3 +160,106 @@ pub fn order(values: [i32], valid: [u8], desc: u8, first: u8, mut ids: [u32]) ->
     }
     n.to_i32()
 }
+
+// Each bucket stores a right row ID and the number of matching rows.
+// A second region stores next links, built in reverse to preserve source order.
+priv fn join_slot(key: i32, right: [i32], scratch: [i32], size: u64) -> u64 {
+    let unsigned = (key.to_i64()+2147483648).to_u64()
+    let pos = ((unsigned*2654435761)%4294967296)%size
+    while scratch[2*pos] >= 0 && right[scratch[2*pos].to_u64()] != key {
+        pos += 1
+        if pos == size { pos = 0 }
+    }
+    pos
+}
+
+// mode 0 inner, 1 left, 2 anti. Empty output asks for the exact pair count.
+@export("bf_join")
+pub fn join_rows(left: [i32], lv: [u8], right: [i32], rv: [u8], mode: u32,
+                 mut scratch: [i32], mut out: [i32]) -> i32 {
+    let n = left.len
+    let m = right.len
+    if mode > 2 || n > LIMIT || m > LIMIT || (lv.len != 0 && lv.len != n) ||
+       (rv.len != 0 && rv.len != m) || scratch.len < 5*m+2 { return -1 }
+    let size = 2*m+1
+    for i in 0..size {
+        scratch[2*i] = -1
+        scratch[2*i+1] = 0
+    }
+    let j = m
+    while j > 0 {
+        j -= 1
+        if rv.len == 0 || rv[j] != 0 {
+            let slot = 2*join_slot(right[j],right,scratch,size)
+            scratch[2*size+j] = scratch[slot]
+            scratch[slot] = j.to_i32()
+            scratch[slot+1] += 1
+        }
+    }
+    let required: u64 = 0
+    for i in 0..n {
+        let count: u64 = 0
+        if lv.len == 0 || lv[i] != 0 {
+            count = scratch[2*join_slot(left[i],right,scratch,size)+1].to_u64()
+        }
+        if count == 0 && mode != 0 { required += 1 }
+        if mode != 2 { required += count }
+        if required > LIMIT { return -2 }
+    }
+    if out.len == 0 { return required.to_i32() }
+    if out.len < 2*required { return -2 }
+    let k: u64 = 0
+    for i in 0..n {
+        let row: i32 = -1
+        if lv.len == 0 || lv[i] != 0 {
+            row = scratch[2*join_slot(left[i],right,scratch,size)]
+        }
+        if row < 0 && mode != 0 {
+            out[k] = i.to_i32()
+            out[k+1] = -1
+            k += 2
+        }
+        if mode != 2 {
+            while row >= 0 {
+                out[k] = i.to_i32()
+                out[k+1] = row
+                k += 2
+                row = scratch[2*size+row.to_u64()]
+            }
+        }
+    }
+    required.to_i32()
+}
+
+// State: 0 field start, 1 unquoted, 2 quoted, 3 closing quote, 4 after CR.
+// Actions: 0 ignore, 1 copy byte, 2 end field, 3 end row.
+// A negative status invalidates the actions for this chunk.
+@export("bf_csv_step")
+pub fn csv_step(src: [u8], state: i32, mut actions: [u8]) -> i32 {
+    if state < 0 || state > 4 || actions.len < src.len { return -1 }
+    let mode = state
+    for i in 0..src.len {
+        let b = src[i]
+        actions[i] = 0
+        if mode == 4 && b == 10 {
+            mode = 0
+        } else if mode == 2 {
+            if b == 34 { mode = 3 } else { actions[i] = 1 }
+        } else if b == 44 {
+            actions[i] = 2
+            mode = 0
+        } else if b == 13 || b == 10 {
+            actions[i] = 3
+            mode = if b == 13 { 4 } else { 0 }
+        } else if b == 34 {
+            if mode == 1 { return -1 }
+            if mode == 3 { actions[i] = 1 }
+            mode = 2
+        } else {
+            if mode == 3 { return -1 }
+            actions[i] = 1
+            mode = 1
+        }
+    }
+    mode
+}

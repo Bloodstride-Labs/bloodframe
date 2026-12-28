@@ -99,6 +99,35 @@ The default is ascending with nulls last. Pass nulls as first or last independen
 
 Native bf_order takes 0 or 1 for descending and nulls-first. Supply a non-overlapping uint32 output of at least 2N elements. The first N hold source IDs, the rest are scratch. Stable merging takes O(N log N) time. Invalid lengths and flags return −1 before writes. The adapter returns a fresh N-element copy and applies its 128 MiB limit including scratch.
 
+## Load CSV and join named tables
+
+Use the table instance from the quickstart. This Node example reads two CSV files without joining the chunks into one string.
+
+~~~js
+import {createReadStream} from 'node:fs'
+async function read(path) {
+  const reader = table.csvReader({types: {customer: 'int32'}})
+  for await (const chunk of createReadStream(path)) reader.push(chunk)
+  return reader.finish()
+}
+const orders = await read('orders.csv')
+const accounts = await read('accounts.csv')
+const pairs = orders.join(accounts, 'customer', {how:'left', maxRows:100000})
+const labels = accounts.column('name')
+for (let i=0; i<pairs.length; i+=2) {
+  const j = pairs[i+1]
+  console.log(pairs[i], j<0 || !labels.valid[j] ? null : labels.values[j])
+}
+~~~
+
+The CSV reader accepts UTF-8 byte chunks, commas, double-quoted fields and LF, CR or CRLF. The first record is a unique header. Quoted or unquoted empty fields are missing. Values infer as signed int32 only when every populated value is a canonical integer in range. Leading zeros, mixed types and entirely empty columns remain UTF-8. Strict overrides are int32 or utf8. The reader buffers rows for whole-column inference with limits of 16 MiB and 500,000 fields. Discard it after a parsing error.
+
+Use table.fromRows with a header and string rows, or table.table with an array of named descriptors containing name, type, values and optional validity bytes in valid. Supply Int32Array or an array of well-formed strings. Equal lengths are mandatory. Construction and column access take independent copies.
+
+Joins use int32 keys. Missing keys never match. Results are flat signed [left ID, right ID] pairs ordered by left row and then right row. Duplicate matches expand. Left joins retain unmatched rows with −1 on the right. Anti joins return only those misses. Inner is the default. Use rightKey for a different right column. The default cap is one million output pairs, subject to the 128 MiB adapter limit.
+
+Native bf_csv_step accepts an input byte slice, a state initially zero and one action byte per input byte. Carry its returned state to the next chunk. At EOF state 2 is an unfinished quote. The source documents each action. Invalid calls return −1. Native bf_join takes mode 0, 1 or 2 for inner, left or anti and requires 5R+2 int32 scratch words for R right rows. Pass an empty output to size the join. Provide two slots per result pair in a separate buffer. Invalid arguments return −1, insufficient capacity or more than 2³¹−1 pairs return −2. Outputs must not alias inputs or scratch.
+
 ## API contract
 
 - Selection uses inclusive signed 32-bit bounds and preserves input order. The validity byte array may be empty or omitted for all valid. Zero marks a missing row. Output capacity must cover all rows.
@@ -126,6 +155,6 @@ On Windows use .dll for the shared library and link the example with bloodframe.
 
 ## Roadmap
 
-The current kernel is experimental. Table schemas, strings, file readers, joins, a query planner, streaming and Python integration are planned. Follow the [milestones](https://github.com/Bloodstride-Labs/bloodframe/milestones) for scope and dependencies. Before a stable release we need differential tests and reproducible latency and memory comparisons against pandas, Polars and DuckDB on equivalent workloads.
+The current kernel is experimental. Further work includes native string storage, a query planner, bounded streaming and Python integration. Follow the [milestones](https://github.com/Bloodstride-Labs/bloodframe/milestones) for scope and dependencies. Before a stable release we need differential tests and reproducible latency and memory comparisons against pandas, Polars and DuckDB on equivalent workloads.
 
 [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

@@ -81,3 +81,61 @@ assert.deepEqual([...f.order(Int32Array.of(3,1),new Uint8Array(2))],[0,1])
 assert.throws(()=>f.order(Int32Array.of(1),undefined,{nulls:'middle'}))
 assert.throws(()=>f.order(Int32Array.of(1),Uint8Array.of(0,1)))
 console.log('428 stable order cases passed')
+
+{
+  const csv=new TextEncoder().encode('\uFEFFid,name,amount\r\n001,"Zoë, ""Z""",7\r\n002,"a\r\nb",\r\n003,北,-2')
+  for(let i=0;i<=csv.length;i++){
+    const reader=f.csvReader()
+    reader.push(csv.subarray(0,i))
+    reader.push(csv.subarray(i))
+    const t=reader.finish()
+    assert.deepEqual(t.schema.map(c=>c.type),['utf8','utf8','int32'])
+    assert.deepEqual(t.column('name').values,['Zoë, "Z"','a\r\nb','北'])
+    assert.deepEqual([...t.column('amount').valid],[1,0,1])
+    assert.throws(()=>reader.finish())
+  }
+  const parse=text=>{
+    const r=f.csvReader()
+    for(const byte of new TextEncoder().encode(text))r.push(Uint8Array.of(byte))
+    return r.finish()
+  }
+  assert.deepEqual(parse('a,b\n"",x\n1,').column('b').values,['x',''])
+  assert.equal(parse('k\n1\n2\nx').schema[0].type,'utf8')
+  for(const bad of ['','a,a\n1,2','a,b\n1','a\nx"','a\n"x"z'])assert.throws(()=>parse(bad))
+  const truncated=new TextEncoder().encode('a\n"bad')
+  for(let i=0;i<=truncated.length;i++){
+    const r=f.csvReader()
+    r.push(truncated.slice(0,i));r.push(truncated.slice(i))
+    assert.throws(()=>r.finish(),/Truncated/)
+  }
+  const r=f.csvReader()
+  r.push(Uint8Array.of(0xc2))
+  assert.throws(()=>r.finish())
+  assert.throws(()=>f.fromRows([['id'],['001']],{types:{id:'int32'}}),/row 2, column 1/)
+  assert.throws(()=>f.table([{name:'a',type:'utf8',values:['s']},{name:'b',type:'int32',values:new Int32Array()}]))
+  const left=parse('key\n7\n2\n7'),right=parse('key\n7\n7')
+  left.column('key').values.fill(0)
+  assert.deepEqual([...left.join(right,'key',{how:'left'})],[0,0,0,1,1,-1,2,0,2,1])
+  assert.throws(()=>left.join(right,'key',{maxRows:3}))
+  assert.throws(()=>f.join(new Int32Array(50000),new Int32Array(50000)))
+  for(let k=0;k<200;k++){
+    const a=Int32Array.from({length:k%39},()=>next()%11-5)
+    const b=Int32Array.from({length:k%23},()=>next()%9-4)
+    const lv=Uint8Array.from(a,()=>next()%3),rv=Uint8Array.from(b,()=>next()%3)
+    for(const how of ['inner','left','anti']){
+      const expected=[]
+      a.forEach((x,i)=>{
+        let matched=false
+        b.forEach((y,j)=>{
+          if(lv[i]&&rv[j]&&x===y){
+            matched=true
+            if(how!=='anti')expected.push(i,j)
+          }
+        })
+        if(!matched&&how!=='inner')expected.push(i,-1)
+      })
+      assert.deepEqual([...f.join(a,b,{leftValid:lv,rightValid:rv,how})],expected)
+    }
+  }
+  console.log('CSV split boundaries, schema checks and 600 differential joins passed')
+}

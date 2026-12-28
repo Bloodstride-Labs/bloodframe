@@ -4,6 +4,13 @@ Filter nullable integer columns, retrieve source rows, compute grouped statistic
 
 [Order analysis roadmap](ROADMAP.md)
 
+
+**[Open the workbench · Join two CSV tables](https://bloodframe.vercel.app/workbench/)**
+
+Match orders to customers, keep unmatched orders or isolate missing references. Export the original row IDs and both sets of source records. Both files need a header. Use signed integer keys. Empty keys do not match. Leading zeros are rejected to protect text identifiers. Limit 1 MiB per file and 50,000 pairs.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Audit and summarize transaction exports by group
 
 Read JSON records from Csvstride, profile a nullable integer column and calculate count, sum, minimum and maximum for each category. Missing amounts stay separate from zero and group totals keep their exact integer digits.

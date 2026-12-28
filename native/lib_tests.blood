@@ -92,3 +92,18 @@ test "a missing zero is not a measurement" {
     assert profile(v,flags,mut out) == 1
     assert out[1] == 1 && out[2] == 1 && out[3] == -5 && out[4] == 10
 }
+
+test "descending order retains ties and ignores null payloads" {
+    let v: Vec<i32> = [7,-8,7,0,99]
+    let flags: Vec<u8> = [1,0,2,1,0]
+    let ids = Vec.filled<u32>(10,44)
+    assert order(v,flags,1,1,mut ids[0..9]) == -1
+    assert order(v,flags,2,0,mut ids) == -1
+    assert order(v,flags,0,2,mut ids) == -1
+    for i in 0..10 { assert ids[i] == 44 }
+    assert order(v,flags,1,1,mut ids) == 5
+    assert ids[0]==1 && ids[1]==4 && ids[2]==0 && ids[3]==2 && ids[4]==3
+    assert order(v,flags,0,0,mut ids) == 5
+    assert ids[0]==3 && ids[1]==0 && ids[2]==2 && ids[3]==1 && ids[4]==4
+    assert order([],[],0,0,mut ids) == 0
+}

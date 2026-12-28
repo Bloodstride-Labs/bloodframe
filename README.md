@@ -83,6 +83,22 @@ The second result is missing. Its stored payload of 8 must be ignored. The first
 
 The native `bf_gather` accepts a signed 32-bit column, validity bytes and unsigned 32-bit row IDs. Both output buffers must hold at least the requested row count. Outputs must be disjoint from one another and all inputs. It checks lengths, capacity and every ID before writing. It returns the number gathered, including zero, or −1 on invalid input. The adapter throws on failure and returns two non-overlapping views of a fresh buffer on success.
 
+## Sort nullable rows without losing their identity
+
+Use the returned permutation with gather on each payload column. Equal values and missing rows keep their original order in either direction.
+
+~~~js
+const prices = Int32Array.of(7, 99, 7, 0)
+const present = Uint8Array.of(1, 0, 1, 1)
+const sorted = table.order(prices, present, {descending: true, nulls: 'last'})
+console.log([...sorted]) // [0, 2, 3, 1]
+console.log([...table.gather(prices, sorted, present).valid]) // [1, 1, 1, 0]
+~~~
+
+The default is ascending with nulls last. Pass nulls as first or last independently of direction. Omit validity for a fully populated column. The preview menu orders all matches before taking the first ten. It leaves group results unchanged.
+
+Native bf_order takes 0 or 1 for descending and nulls-first. Supply a non-overlapping uint32 output of at least 2N elements. The first N hold source IDs, the rest are scratch. Stable merging takes O(N log N) time. Invalid lengths and flags return −1 before writes. The adapter returns a fresh N-element copy and applies its 128 MiB limit including scratch.
+
 ## API contract
 
 - Selection uses inclusive signed 32-bit bounds and preserves input order. The validity byte array may be empty or omitted for all valid. Zero marks a missing row. Output capacity must cover all rows.

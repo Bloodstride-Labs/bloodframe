@@ -315,3 +315,22 @@ pub fn required_rows(flags: [u8], rows: u32, mut out: [u32]) -> i32 {
     }
     used.to_i32()
 }
+
+// Emit [rows, missing, valid zeroes] per dense key. Validate before writes.
+@export("bf_quality")
+pub fn group_quality(keys: [u32], values: [i32], valid: [u8], groups: u32, mut out: [u32]) -> i32 {
+    let g = groups.to_u64()
+    if keys.len != values.len || keys.len > LIMIT || g == 0 || g > LIMIT ||
+       out.len < g*3 || (valid.len != 0 && valid.len != values.len) { return -1 }
+    for i in 0..keys.len {
+        if keys[i] >= groups { return -1 }
+    }
+    for i in 0..g*3 { out[i] = 0 }
+    for i in 0..keys.len {
+        let pos = keys[i].to_u64()*3
+        out[pos] += 1
+        if valid.len != 0 && valid[i] == 0 { out[pos+1] += 1 }
+        else if values[i] == 0 { out[pos+2] += 1 }
+    }
+    g.to_i32()
+}

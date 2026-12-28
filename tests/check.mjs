@@ -157,3 +157,17 @@ const batch=f.csvReader()
 for(const part of ['event\n9\n4\n','9\n2'])batch.push(new TextEncoder().encode(part))
 assert.deepEqual([...f.unique(batch.finish().column('event').values)],[1,2,3])
 console.log('240 duplicate-policy comparisons and required-field checks passed')
+
+for(let n=0;n<100;n++){
+  const keys=Uint32Array.from({length:n},(_,i)=>i%5)
+  const valid=Uint8Array.from(keys,(_,i)=>i%3)
+  const values=Int32Array.from(keys,(_,i)=>i%7-3)
+  const counts=f.quality(keys,values,6,valid)
+  const expected=new Uint32Array(18)
+  for(let i=0;i<n;i++){
+    expected[keys[i]*3]++
+    if(!valid[i])expected[keys[i]*3+1]++
+    else if(values[i]===0)expected[keys[i]*3+2]++
+  }
+  assert.deepEqual(counts,expected)
+}

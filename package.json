@@ -1,0 +1,25 @@
+{
+  "name": "@bloodstride-labs/bloodframe",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/bloodframe",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/analyze.mjs",
+    "./kernel.wasm": "./web/bloodframe.wasm",
+    "./browser": "./web/bloodframe.mjs"
+  },
+  "files": [
+    "web/bloodframe.wasm",
+    "tools/analyze.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/bloodframe.mjs"
+  ]
+}

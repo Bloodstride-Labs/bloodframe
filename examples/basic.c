@@ -26,5 +26,8 @@ int main(void) {
     uint32_t selected[6];
     assert(bf_unique(v,3,valid,3,1,selected,6)==3);
     assert(bf_required(valid,3,3,selected,3)==2 && selected[1]==2);
+    uint32_t quality[6];
+    assert(bf_quality(k,3,v,3,valid,3,2,quality,6)==2);
+    assert(quality[0]==2 && quality[1]==1 && quality[4]==0);
     return 0;
 }

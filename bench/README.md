@@ -49,4 +49,4 @@ Use the matching library filename for your operating system. Supply the CSV path
 
 The new bf_compact_groups accepts signed int32 keys and values, two optional byte validity masks for keys and values, and a separate int64 destination. Supply five slots per integer in the inclusive range of valid keys. The returned number of populated records is packed in ascending order as key, count, sum, minimum and maximum. Ignore the remaining workspace. A missing key is excluded. A key with all measures missing remains present. Invalid shapes return −1 and insufficient space returns −2 before writes.
 
-The WebAssembly partialGroups adapter selects a bounded workspace of at most 65,536 slots of five integers. When the span exceeds it, the original sparse index is used. Call groupIndex directly to keep source row IDs.
+For small batches, the WebAssembly partialGroups adapter uses a bounded compact workspace and falls back to the sparse index. For larger batches see the [million-row study](million/README.md) and its adaptive rollup path. Call groupIndex directly to keep source row IDs.

@@ -1,0 +1,1173 @@
+{
+  "native": {
+    "0-bloodframe": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 123985920,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "bloodframe",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            22789900,
+            25292000,
+            24493200
+          ],
+          "median_ms": 24.4932
+        },
+        {
+          "engine": "bloodframe",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            10269700,
+            10585800,
+            10277900
+          ],
+          "median_ms": 10.2779
+        },
+        {
+          "engine": "bloodframe",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            46951800,
+            49401300,
+            53381900
+          ],
+          "median_ms": 49.4013
+        },
+        {
+          "engine": "bloodframe",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            42308100,
+            68283500,
+            62257200
+          ],
+          "median_ms": 62.2572
+        },
+        {
+          "engine": "bloodframe",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            55146200,
+            52141700,
+            68543300
+          ],
+          "median_ms": 55.1462
+        }
+      ]
+    },
+    "0-pandas": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 196280320,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "pandas",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            175165400,
+            118005800,
+            123749500
+          ],
+          "median_ms": 123.7495
+        },
+        {
+          "engine": "pandas",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            179933500,
+            212046900,
+            227744800
+          ],
+          "median_ms": 212.0469
+        },
+        {
+          "engine": "pandas",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            192082100,
+            197666600,
+            163280000
+          ],
+          "median_ms": 192.0821
+        },
+        {
+          "engine": "pandas",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            331778300,
+            253816600,
+            270483000
+          ],
+          "median_ms": 270.483
+        },
+        {
+          "engine": "pandas",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            849073200,
+            1039461200,
+            804191100
+          ],
+          "median_ms": 849.0732
+        }
+      ]
+    },
+    "0-polars": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 666611712,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "polars",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            124237800,
+            109285400,
+            101841200
+          ],
+          "median_ms": 109.2854
+        },
+        {
+          "engine": "polars",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            56072400,
+            59133700,
+            54278200
+          ],
+          "median_ms": 56.0724
+        },
+        {
+          "engine": "polars",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            117828600,
+            116846900,
+            118411900
+          ],
+          "median_ms": 117.8286
+        },
+        {
+          "engine": "polars",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            114220800,
+            114329900,
+            112667500
+          ],
+          "median_ms": 114.2208
+        },
+        {
+          "engine": "polars",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            226800900,
+            247350900,
+            309479100
+          ],
+          "median_ms": 247.3509
+        }
+      ]
+    },
+    "0-previous": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 166170624,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "7bb32700a314c793f1d8625df10467a67e5c1b5ad049716d9c413ed744d038e9",
+      "runs": [
+        {
+          "engine": "previous",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            257158100,
+            239017800,
+            229632700
+          ],
+          "median_ms": 239.0178
+        },
+        {
+          "engine": "previous",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            577503200,
+            607780400,
+            703106700
+          ],
+          "median_ms": 607.7804
+        },
+        {
+          "engine": "previous",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            554594900,
+            562859500,
+            575899100
+          ],
+          "median_ms": 562.8595
+        },
+        {
+          "engine": "previous",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            626251100,
+            616104300,
+            597948400
+          ],
+          "median_ms": 616.1043
+        }
+      ]
+    },
+    "1-bloodframe": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 124026880,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "bloodframe",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            14534700,
+            14041600,
+            13332700
+          ],
+          "median_ms": 14.0416
+        },
+        {
+          "engine": "bloodframe",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            8914300,
+            9750200,
+            12638200
+          ],
+          "median_ms": 9.7502
+        },
+        {
+          "engine": "bloodframe",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            57452700,
+            58428000,
+            78933900
+          ],
+          "median_ms": 58.428
+        },
+        {
+          "engine": "bloodframe",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            39721200,
+            42020200,
+            46176200
+          ],
+          "median_ms": 42.0202
+        },
+        {
+          "engine": "bloodframe",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            49730600,
+            53169600,
+            46855900
+          ],
+          "median_ms": 49.7306
+        }
+      ]
+    },
+    "1-pandas": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 196624384,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "pandas",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            241461100,
+            209560100,
+            173739100
+          ],
+          "median_ms": 209.5601
+        },
+        {
+          "engine": "pandas",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            310404400,
+            365084000,
+            203043100
+          ],
+          "median_ms": 310.4044
+        },
+        {
+          "engine": "pandas",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            380301000,
+            396176100,
+            356725700
+          ],
+          "median_ms": 380.301
+        },
+        {
+          "engine": "pandas",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            479791800,
+            435686300,
+            439370300
+          ],
+          "median_ms": 439.3703
+        },
+        {
+          "engine": "pandas",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            555732600,
+            477346200,
+            418751400
+          ],
+          "median_ms": 477.3462
+        }
+      ]
+    },
+    "1-polars": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 646438912,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "polars",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            53328600,
+            45812500,
+            43921900
+          ],
+          "median_ms": 45.8125
+        },
+        {
+          "engine": "polars",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            19920100,
+            19205300,
+            20380400
+          ],
+          "median_ms": 19.9201
+        },
+        {
+          "engine": "polars",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            55495700,
+            52126400,
+            45828600
+          ],
+          "median_ms": 52.1264
+        },
+        {
+          "engine": "polars",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            46233000,
+            42732600,
+            44537900
+          ],
+          "median_ms": 44.5379
+        },
+        {
+          "engine": "polars",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            123260500,
+            113079900,
+            109763700
+          ],
+          "median_ms": 113.0799
+        }
+      ]
+    },
+    "1-previous": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 166338560,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "7bb32700a314c793f1d8625df10467a67e5c1b5ad049716d9c413ed744d038e9",
+      "runs": [
+        {
+          "engine": "previous",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            114725600,
+            136694900,
+            141509000
+          ],
+          "median_ms": 136.6949
+        },
+        {
+          "engine": "previous",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            319768200,
+            317088500,
+            323602200
+          ],
+          "median_ms": 319.7682
+        },
+        {
+          "engine": "previous",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            326663700,
+            331080800,
+            331424600
+          ],
+          "median_ms": 331.0808
+        },
+        {
+          "engine": "previous",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            619948600,
+            657775600,
+            584885700
+          ],
+          "median_ms": 619.9486
+        }
+      ]
+    },
+    "2-bloodframe": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 124116992,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "bloodframe",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            23444700,
+            18860300,
+            16070900
+          ],
+          "median_ms": 18.8603
+        },
+        {
+          "engine": "bloodframe",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            9688800,
+            9126000,
+            8645900
+          ],
+          "median_ms": 9.126
+        },
+        {
+          "engine": "bloodframe",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            41817400,
+            42217800,
+            47496600
+          ],
+          "median_ms": 42.2178
+        },
+        {
+          "engine": "bloodframe",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            43109700,
+            45168400,
+            49297200
+          ],
+          "median_ms": 45.1684
+        },
+        {
+          "engine": "bloodframe",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            64113600,
+            61734400,
+            94961700
+          ],
+          "median_ms": 64.1136
+        }
+      ]
+    },
+    "2-pandas": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 196243456,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "pandas",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            218290600,
+            218376100,
+            182544200
+          ],
+          "median_ms": 218.2906
+        },
+        {
+          "engine": "pandas",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            309101100,
+            339045500,
+            327872600
+          ],
+          "median_ms": 327.8726
+        },
+        {
+          "engine": "pandas",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            337607700,
+            359068100,
+            278828500
+          ],
+          "median_ms": 337.6077
+        },
+        {
+          "engine": "pandas",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            396611200,
+            515678700,
+            508960300
+          ],
+          "median_ms": 508.9603
+        },
+        {
+          "engine": "pandas",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            501666400,
+            705390400,
+            563860500
+          ],
+          "median_ms": 563.8605
+        }
+      ]
+    },
+    "2-polars": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 618491904,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "polars",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            98626500,
+            94123400,
+            118325200
+          ],
+          "median_ms": 98.6265
+        },
+        {
+          "engine": "polars",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            79292800,
+            97719200,
+            82735900
+          ],
+          "median_ms": 82.7359
+        },
+        {
+          "engine": "polars",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            148532700,
+            138547100,
+            118275500
+          ],
+          "median_ms": 138.5471
+        },
+        {
+          "engine": "polars",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            115005700,
+            104230300,
+            184250700
+          ],
+          "median_ms": 115.0057
+        },
+        {
+          "engine": "polars",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            291121800,
+            238916100,
+            270450000
+          ],
+          "median_ms": 270.45
+        }
+      ]
+    },
+    "2-previous": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 166301696,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "7bb32700a314c793f1d8625df10467a67e5c1b5ad049716d9c413ed744d038e9",
+      "runs": [
+        {
+          "engine": "previous",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            229922500,
+            225462100,
+            230671300
+          ],
+          "median_ms": 229.9225
+        },
+        {
+          "engine": "previous",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            610332300,
+            586909000,
+            646575700
+          ],
+          "median_ms": 610.3323
+        },
+        {
+          "engine": "previous",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            603552800,
+            607246500,
+            615617300
+          ],
+          "median_ms": 607.2465
+        },
+        {
+          "engine": "previous",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            658959400,
+            685575400,
+            646325700
+          ],
+          "median_ms": 658.9594
+        }
+      ]
+    },
+    "3-bloodframe": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 124108800,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "bloodframe",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            19497400,
+            14164900,
+            22920200
+          ],
+          "median_ms": 19.4974
+        },
+        {
+          "engine": "bloodframe",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            11418800,
+            9283300,
+            8726400
+          ],
+          "median_ms": 9.2833
+        },
+        {
+          "engine": "bloodframe",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            39704700,
+            42421600,
+            40129800
+          ],
+          "median_ms": 40.1298
+        },
+        {
+          "engine": "bloodframe",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            43355800,
+            44081500,
+            47247500
+          ],
+          "median_ms": 44.0815
+        },
+        {
+          "engine": "bloodframe",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            94373900,
+            100376300,
+            99852500
+          ],
+          "median_ms": 99.8525
+        }
+      ]
+    },
+    "3-pandas": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 196136960,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "pandas",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            213236100,
+            250668500,
+            244892500
+          ],
+          "median_ms": 244.8925
+        },
+        {
+          "engine": "pandas",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            339943000,
+            336048500,
+            318004800
+          ],
+          "median_ms": 336.0485
+        },
+        {
+          "engine": "pandas",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            311494300,
+            319629900,
+            311965200
+          ],
+          "median_ms": 311.9652
+        },
+        {
+          "engine": "pandas",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            371024300,
+            380018000,
+            391053800
+          ],
+          "median_ms": 380.018
+        },
+        {
+          "engine": "pandas",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            767565900,
+            730925100,
+            739790300
+          ],
+          "median_ms": 739.7903
+        }
+      ]
+    },
+    "3-polars": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 595255296,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "21410e5a91d315ec78f89ef60b16d3e5feef6da577350115f56c19319b5c3f56",
+      "runs": [
+        {
+          "engine": "polars",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            126988000,
+            115687500,
+            118382500
+          ],
+          "median_ms": 118.3825
+        },
+        {
+          "engine": "polars",
+          "task": "csv",
+          "rows": 1000000,
+          "samples_ns": [
+            72815700,
+            72588700,
+            52802300
+          ],
+          "median_ms": 72.5887
+        },
+        {
+          "engine": "polars",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            126404900,
+            118858400,
+            112701900
+          ],
+          "median_ms": 118.8584
+        },
+        {
+          "engine": "polars",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            116387900,
+            197046300,
+            164680100
+          ],
+          "median_ms": 164.6801
+        },
+        {
+          "engine": "polars",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            260652300,
+            228991500,
+            264578200
+          ],
+          "median_ms": 260.6523
+        }
+      ]
+    },
+    "3-previous": {
+      "seed": 31415,
+      "n": 1000000,
+      "python": "3.12.15 (main, Oct  9 2026, 15:21:55) [MSC v.1944 64 bit (AMD64)]",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "cpus": 12,
+      "peak_bytes": 166133760,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "polars": "2.2.0",
+        "psutil": "7.2.2"
+      },
+      "csv_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+      "dll_sha256": "7bb32700a314c793f1d8625df10467a67e5c1b5ad049716d9c413ed744d038e9",
+      "runs": [
+        {
+          "engine": "previous",
+          "task": "join",
+          "rows": 1000000,
+          "samples_ns": [
+            125762700,
+            137678500,
+            109946100
+          ],
+          "median_ms": 125.7627
+        },
+        {
+          "engine": "previous",
+          "task": "dense",
+          "rows": 250000,
+          "samples_ns": [
+            434202800,
+            348931900,
+            399824000
+          ],
+          "median_ms": 399.824
+        },
+        {
+          "engine": "previous",
+          "task": "sparse",
+          "rows": 250000,
+          "samples_ns": [
+            338786300,
+            334030500,
+            336690800
+          ],
+          "median_ms": 336.6908
+        },
+        {
+          "engine": "previous",
+          "task": "mostly_unique",
+          "rows": 900000,
+          "samples_ns": [
+            367592200,
+            365450000,
+            395597100
+          ],
+          "median_ms": 367.5922
+        }
+      ]
+    }
+  },
+  "node": {
+    "node": "v26.2.0",
+    "runs": {
+      "stream": {
+        "samples_ms": [
+          3780.6949000000004,
+          3735.647499999999,
+          3905.8469999999998,
+          2822.788700000001,
+          2562.499799999998,
+          3492.9923000000017,
+          3916.5859999999957
+        ],
+        "median_ms": 3735.647499999999
+      },
+      "bulk": {
+        "samples_ms": [
+          153.57099999999627,
+          147.01989999999932,
+          140.62739999999758,
+          141.45520000000397,
+          140.20230000000447,
+          141.58039999999892,
+          142.47530000000552
+        ],
+        "median_ms": 141.58039999999892
+      }
+    }
+  }
+}

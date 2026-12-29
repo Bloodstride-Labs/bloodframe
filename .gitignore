@@ -10,3 +10,5 @@
 .blood/
 build/
 .DS_Store
+
+__pycache__/

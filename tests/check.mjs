@@ -484,3 +484,56 @@ for(let i=0;i<200;i++){
   assert.deepEqual([...state.stats],stats)
 }
 console.log('200 compact and sparse aggregation comparisons passed')
+
+{
+  const encode=s=>new TextEncoder().encode(s)
+  const read=(s,o)=>f.numericCsv(encode(s),['a','b'],o)
+  assert.deepEqual([...read('a,b\r\n-2147483648,"2147483647"\n0,-9').values],[-2147483648,2147483647,0,-9])
+  assert.equal(read('a,b\n',{maxRows:0}).length,0)
+  assert.equal(read('a|b\n1|2',{delimiter:'|'}).length,1)
+  assert.throws(()=>read('b,a\n1,2'))
+  assert.throws(()=>read('a,b\n1,2\n3,4',{maxRows:1}),/budget/)
+  for(const s of ['1,','1,02','-0,1','1,2,3','1,"4','2147483648,9','-2147483649,3','2,3\r'])
+    assert.throws(()=>read('a,b\n'+s))
+  const row='1234567,"-5678"\r\n'
+  for(const n of [65536,65537,98303]){
+    const text='a,b\n'+row.repeat(n)
+    const result=read(text,{maxRows:n})
+    assert.equal(result.length,n)
+    for(let j=0;j<n;j++)assert.ok(result.values[2*j]===1234567&&result.values[2*j+1]===-5678)
+    assert.throws(()=>read(text+'0,3',{maxRows:n}),/budget/)
+  }
+  assert.throws(()=>read('a,b\n'+row.repeat(32768)+'2,bad\n'+row.repeat(32768)))
+  const n=70000
+  const keys=Int32Array.from({length:n},(_,i)=>(i%35000)*50003-875000000)
+  const values=Int32Array.from(keys,(_,i)=>i)
+  const result=f.partialGroups(keys,values)
+  assert.equal(result.labels.length,35000)
+  for(let i=0;i<35000;i++){
+    assert.equal(result.labels[i],keys[i])
+    assert.equal(result.stats[4*i+1],BigInt(i*2+35000))
+  }
+  console.log('Multi-block CSV and signed high-cardinality grouping passed')
+}
+
+{
+  // A skewed partition has more distinct labels than its fixed output
+  // slice. It must use the serial fallback without losing null groups.
+  const n=262151
+  const key=Int32Array.from({length:n},(_,i)=>i===0?-2147483648:i)
+  const v=Int32Array.from(key,(_,i)=>-i)
+  const valid=Uint8Array.from(key,(_,i)=>Number(i%19!==0))
+  const state=f.partialGroups(key,v,{valid})
+  assert.deepEqual(state.labels,key)
+  for(let j=0;j<n;j++)assert.equal(state.stats[4*j+1],valid[j]?BigInt(-j):0n)
+  const keys=Int32Array.from(key,(_,i)=>(i%1024-512)*4000001)
+  const result=f.partialGroups(keys,v,{valid})
+  const totals=Array.from({length:1024},()=>0n)
+  for(let i=0;i<n;i++)if(valid[i])totals[i%1024]+=BigInt(v[i])
+  assert.equal(result.labels.length,1024)
+  for(let i=0;i<1024;i++){
+    assert.equal(result.labels[i],keys[i])
+    assert.equal(result.stats[i*4+1],totals[i])
+  }
+  console.log('Parallel partitions, sparse keys and skew fallback passed')
+}

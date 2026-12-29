@@ -19,3 +19,6 @@ assert.equal(scanned.value.columns[0].values[0],10)
 
 const compact=api.partialGroups(Int32Array.of(7,7),Int32Array.of(2147483647,2147483647))
 assert.deepEqual([...compact.stats],[2n,4294967294n,2147483647n,2147483647n])
+
+const numeric=api.numericCsv(new TextEncoder().encode('a,b\n2,0\n'),['a','b'])
+assert.deepEqual([...numeric.values],[2,0])

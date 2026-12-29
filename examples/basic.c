@@ -53,5 +53,11 @@ int main(void) {
     int32_t compact_keys[]={-1,1,-1};
     assert(bf_compact_groups(compact_keys,3,v,3,NULL,0,NULL,0,compact,15)==2);
     assert(compact[0]==-1 && compact[1]==2 && compact[5]==1 && compact[6]==1);
+    int64_t packed_groups[15];
+    assert(bf_rollup(sparse_keys,3,v,3,NULL,0,NULL,0,packed_groups,15)==2);
+    assert(packed_groups[0]==-10 && packed_groups[1]==2 && packed_groups[2]==7);
+    const uint8_t numeric[]="1,\"-4\"\r\n3,0";
+    int32_t readings[4];
+    assert(bf_csv_i32(numeric,sizeof(numeric)-1,2,44,readings,4)==2 && readings[1]==-4);
     return 0;
 }

@@ -212,3 +212,29 @@ test "sparse signed groups retain source order and exclude missing keys" {
     assert out[10] == 0 && out[11] == 1 && out[12] == 2 && out[13] == 4
     assert group_index([],[],mut out) == 0 && out[0] == 0
 }
+
+test "merge signed labels and preserve empty measures" {
+    let a: Vec<i32> = [-8,4]
+    let x: Vec<i64> = [1,-5,-5,-5,0,0,0,0]
+    let b: Vec<i32> = [-8,4,10]
+    let y: Vec<i64> = [2,7,2,5,1,9,9,9,0,0,0,0]
+    let labels = Vec.filled<i32>(3,77)
+    let stats = Vec.filled<i64>(12,77)
+    assert merge_groups(a,x,b,y,mut labels,mut stats[0..11]) == -1 && labels[0] == 77
+    assert merge_groups([4,4],x,b,y,mut labels,mut stats) == -1 && stats[0] == 77
+    assert merge_groups(a,x,b,y,mut labels,mut stats) == 3
+    assert labels[0] == -8 && labels[1] == 4 && labels[2] == 10
+    assert stats[0] == 3 && stats[1] == 2 && stats[2] == -5 && stats[3] == 5
+    assert stats[4] == 1 && stats[6] == 9 && stats[7] == 9 && stats[8] == 0
+    assert merge_groups([],[],[],[],mut labels,mut stats) == 0
+}
+
+test "overflow at last key leaves the whole result untouched" {
+    let labels = Vec.filled<i32>(3,77)
+    let stats = Vec.filled<i64>(12,77)
+    let large: Vec<i64> = [4294967295,0,0,0]
+    let tiny: Vec<i64> = [1,1,1,1,1,0,0,0]
+    assert merge_groups([5],large,[1,5],tiny,mut labels,mut stats) == -2
+    assert labels[0] == 77 && stats[0] == 77
+    assert merge_groups([5],[1,8,0,0],[],[],mut labels,mut stats) == -1
+}

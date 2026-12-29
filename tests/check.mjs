@@ -457,3 +457,5 @@ console.log('250 randomized partition trees matched exact per-key references')
 console.log('Plan snapshots, predicate dependencies and projected column reads passed')
 
 await import('./batches.mjs')
+
+await import('./scan-csv.mjs')

@@ -328,6 +328,29 @@ Use an existing table or supply a synchronous reader with a length and a column(
 
 Without an aggregate, project selects the output columns in order. The result contains independent column arrays and batch-local source IDs. Grouping returns a mergeable state using the same missing-key and missing-value rules as partialGroups. With explicit projection, include both aggregation inputs. Additional projected fields unused by the aggregate are pruned. A second filter refines row IDs in Blood. The new C function bf_refine takes source values, validity bytes, prior IDs, inclusive bounds and a disjoint destination with room for all prior IDs. It returns the kept count or −1 before writes on invalid input.
 
+## Scan a CSV file directly
+
+Use a plan when you know the integer fields you need. This example reads the [order fixture](examples/orders.csv) in Node. It groups nonnegative amounts by event and skips missing keys. Text such as the quoted region name never enters the numeric batches.
+
+~~~js
+import {createReadStream} from 'node:fs'
+import {load} from './node.mjs'
+const api = await load()
+const schema = ['event','amount'].map(name => ({name,type:'int32'}))
+const query = api.plan(schema, {
+  where:[{name:'amount', min:0}],
+  aggregate:{by:'event', value:'amount'}
+})
+const input = createReadStream('examples/orders.csv')
+const {state} = await query.reduce(query.csv(input, {batchRows:64}))
+console.log([...state.labels]) // [4, 5, 9]
+console.log([...state.stats.slice(-4)]) // [2n, 125n, 45n, 80n]
+~~~
+
+In a browser pass file.stream() as input. CSV input is an iterable of UTF-8 byte chunks. Include a unique header with all required names in any order. The scanner validates quoting and width across every record and converts the required fields to int32, even when a filter later excludes that row. Empty cells are missing by default. Set nullMarker or delimiter to match your file. For type inference and string columns use the buffered CSV reader.
+
+The scanner accepts up to 1,024 columns and splits input into 64 KiB slices. Each page holds at most batchRows (default 4,096, maximum 65,536) and one million required cells. maxRecordBytes defaults to 1 MiB and can be raised to 16 MiB per record, including the first line terminator byte. These bounds apply to individual records and pages. Files may span any number of pages. Use the same signal on the source, scan and query for cancellation.
+
 ## Stream data through a query
 
 Use batches to return one result at a time, or reduce to combine grouped counts, sums and extrema as input arrives. Both accept synchronous and asynchronous iterables.

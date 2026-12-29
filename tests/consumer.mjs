@@ -12,3 +12,7 @@ assert.equal(plan.runBatch({length:1,column(){return {values:Int32Array.of(42)}}
 for await(const result of plan.batches([{length:1,column:()=>({values:Int32Array.of(7)})}])){
   assert.equal(result.columns[0].values[0],7)
 }
+
+const source=[new TextEncoder().encode('note,id\nabc,10\n')]
+const scanned=await plan.batches(plan.csv(source)).next()
+assert.equal(scanned.value.columns[0].values[0],10)

@@ -184,3 +184,18 @@ test "group rolling output in observation order" {
     assert group_window(keys,x,ok,2,2,mut work,mut out)==4
     assert out[2]==-3 && out[4]==7 && out[6]==8 && out[7]==1
 }
+
+test "grouped top k ranks stable ids and excludes nulls" {
+    let keys: Vec<u32> = [0,1,0,0,1,9,0]
+    let amounts: Vec<i32> = [7,-8,7,9,-1,100,99]
+    let present: Vec<u8> = [1,1,1,1,1,0,1]
+    let ok: Vec<u8> = [1,1,1,1,1,1,0]
+    let dst = Vec.filled<u32>(13,99)
+    assert group_topk(keys,amounts,present,ok,3,2,mut dst[0..12]) == -1 && dst[0] == 99
+    assert group_topk(keys,amounts,[],ok,3,2,mut dst) == -1 && dst[0] == 99
+    assert group_topk(keys,amounts,present,ok,3,2,mut dst) == 4
+    assert dst[0] == 0 && dst[1] == 2 && dst[2] == 4 && dst[3] == 4
+    assert dst[4] == 3 && dst[5] == 0 && dst[6] == 4 && dst[7] == 1
+    assert group_topk(keys,amounts,present,ok,3,0,mut dst) == 0 && dst[3] == 0
+    assert group_topk([],[],[],[],3,7,mut dst) == 0 && dst[1] == 0
+}

@@ -447,3 +447,92 @@ pub fn group_window(keys: [u32], values: [i32], valid: [u8], groups: u32,
     }
     n.to_i32()
 }
+
+// Worse rows rise to the root. For equal amounts the later row loses.
+priv fn worse(values: [i32], a: u32, b: u32) -> bool {
+    let x = values[a.to_u64()]
+    let y = values[b.to_u64()]
+    x < y || (x == y && a > b)
+}
+
+priv fn sift_rank(values: [i32], mut heap: [u32], size: u64) {
+    let i: u64 = 0
+    while 2*i+1 < size {
+        let child = 2*i+1
+        if child+1 < size && worse(values,heap[child+1],heap[child]) { child += 1 }
+        if !worse(values,heap[child],heap[i]) { return }
+        let tmp = heap[child]
+        heap[child] = heap[i]
+        heap[i] = tmp
+        i = child
+    }
+}
+
+// Layout: G+1 group boundaries, min(N,G*K) row IDs, G scratch counters.
+// The first G+1+returned_count slots are the result. No aliasing with inputs.
+@export("bf_group_topk")
+pub fn group_topk(keys: [u32], values: [i32], key_valid: [u8], valid: [u8],
+                  groups: u32, k: u32, mut dst: [u32]) -> i32 {
+    let n = values.len
+    let g = groups.to_u64()
+    let limit = k.to_u64()
+    let scratch = g+1+std.num.min(n,g*limit)
+    if keys.len != n || n > LIMIT || g == 0 || g > LIMIT ||
+       (key_valid.len != 0 && key_valid.len != n) ||
+       (valid.len != 0 && valid.len != n) || dst.len < scratch+g { return -1 }
+    for i in 0..n {
+        if (key_valid.len == 0 || key_valid[i] != 0) && keys[i] >= groups { return -1 }
+    }
+    for j in 0..g {
+        dst[j+1] = 0
+        dst[scratch+j] = 0
+    }
+    dst[0] = 0
+    if k == 0 { return 0 }
+
+    // Count up to k per group to pack even highly skewed groups tightly.
+    for i in 0..n {
+        if (key_valid.len == 0 || key_valid[i] != 0) && (valid.len == 0 || valid[i] != 0) {
+            let j = keys[i].to_u64()+1
+            if dst[j] < k { dst[j] += 1 }
+        }
+    }
+    for j in 0..g { dst[j+1] += dst[j] }
+
+    for i in 0..n {
+        if (key_valid.len == 0 || key_valid[i] != 0) && (valid.len == 0 || valid[i] != 0) {
+            let j = keys[i].to_u64()
+            let start = g+1+dst[j].to_u64()
+            let used = dst[scratch+j].to_u64()
+            let row = i.to_u32()
+            if used < limit {
+                let pos = used
+                while pos > 0 {
+                    let parent = (pos-1)/2
+                    if !worse(values,row,dst[start+parent]) { break }
+                    dst[start+pos] = dst[start+parent]
+                    pos = parent
+                }
+                dst[start+pos] = row
+                dst[scratch+j] += 1
+            } else if worse(values,dst[start],row) {
+                dst[start] = row
+                sift_rank(values,mut dst[start..start+used],used)
+            }
+        }
+    }
+
+    // Extract the worst retained row to the tail to obtain best-first IDs.
+    for j in 0..g {
+        let start = g+1+dst[j].to_u64()
+        let used = dst[scratch+j].to_u64()
+        while used > 1 {
+            used -= 1
+            let tmp = dst[start]
+            dst[start] = dst[start+used]
+            dst[start+used] = tmp
+            sift_rank(values,mut dst[start..start+used],used)
+        }
+    }
+    dst[g].to_i32()
+}

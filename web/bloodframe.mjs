@@ -374,6 +374,20 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       return call([keys,values,ids],BigInt64Array,4*positive(groups),(a,d,n)=>4*e.bf_group(...a,groups,d,n))
     },
 
+    groupedTopK(keys,values,groups,k,{keyValid=new Uint8Array(),valid=new Uint8Array()}={}){
+      columns(values,valid)
+      positive(groups)
+      if(!(keys instanceof Uint32Array) || !(keyValid instanceof Uint8Array))
+        throw TypeError('Expected uint32 group keys and byte validity')
+      if(!Number.isInteger(k)||k<0||k>0xffffffff) throw RangeError('Expected a nonnegative uint32 k')
+      const capacity=2*groups+1+Math.min(values.length,groups*k)
+      const result=call([keys,values,keyValid,valid],Uint32Array,capacity,(a,p,size)=>{
+        const used=e.bf_group_topk(...a,groups,k,p,size)
+        return used<0 ? -1 : groups+1+used
+      })
+      return {offsets:result.subarray(0,groups+1),ids:result.subarray(groups+1)}
+    },
+
     groupedRolling(keys,values,groups,width,valid=new Uint8Array()){
       columns(values,valid);positive(groups);positive(width)
       if(!(keys instanceof Uint32Array)||keys.length!==values.length)

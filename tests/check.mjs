@@ -278,3 +278,39 @@ for(let n=0;n<100;n++){
   }
   assert.throws(()=>f.groupedRolling(Uint32Array.of(2),Int32Array.of(3),2,1))
 }
+
+// Compare the bounded heaps with a separate stable full sort of each group.
+for(let trial=0;trial<750;trial++){
+  const n=trial%181,groups=1+next()%19,k=[0,1,2,8,100,0xffffffff][trial%6]
+  const values=Int32Array.from({length:n+2},()=>next()%11-5).subarray(1,n+1)
+  if(n>=2){values[0]=-2147483648;values[1]=2147483647}
+  const keys=Uint32Array.from(values,()=>next()%groups)
+  const keyValid=Uint8Array.from(values,()=>next()%7)
+  const valid=Uint8Array.from(values,()=>next()%5)
+  for(let i=0;i<n;i++)if(!keyValid[i])keys[i]=0xffffffff
+  const saved=[keys.slice(),values.slice(),keyValid.slice(),valid.slice()]
+  const got=f.groupedTopK(keys,values,groups,k,{keyValid,valid})
+  const ids=[],offsets=[0]
+  for(let g=0;g<groups;g++){
+    const rows=[...values.keys()].filter(i=>keyValid[i]&&keys[i]===g&&valid[i])
+    ids.push(...rows.sort((a,b)=>values[b]-values[a]).slice(0,k))
+    offsets.push(ids.length)
+  }
+  assert.deepEqual([...got.ids],ids)
+  assert.deepEqual([...got.offsets],offsets)
+  assert.deepEqual([keys,values,keyValid,valid],saved)
+}
+{
+  const keys=Uint32Array.of(0,1,0,1,0), amounts=Int32Array.of(5,0,5,-2,7)
+  const top=f.groupedTopK(keys,amounts,3,2)
+  assert.deepEqual([...top.ids],[4,0,1,3])
+  assert.deepEqual([...top.offsets],[0,2,4,4])
+  assert.deepEqual([...f.gather(amounts,top.ids).values],[7,5,0,-2])
+  assert.throws(()=>f.groupedTopK(keys,amounts,1,2))
+  assert.throws(()=>f.groupedTopK(keys,amounts,2,1,{valid:Uint8Array.of(1)}))
+  assert.throws(()=>f.groupedTopK(keys,amounts,2,1,{keyValid:new Int32Array(5)}))
+  assert.throws(()=>f.groupedTopK(keys,amounts,2,-1))
+  assert.throws(()=>f.groupedTopK(keys,amounts,2,0.5))
+  assert.throws(()=>f.groupedTopK(keys,amounts,0xffffffff,0xffffffff))
+}
+console.log('750 stable grouped top-k comparisons passed')

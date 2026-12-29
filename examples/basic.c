@@ -46,5 +46,7 @@ int main(void) {
     int64_t left[]={1,-4,-4,-4}, right[]={1,9,9,9}, joined_stats[8];
     assert(bf_merge_groups(label,1,left,4,label,1,right,4,joined_keys,2,joined_stats,8)==1);
     assert(joined_keys[0]==-2 && joined_stats[1]==5 && joined_stats[2]==-4 && joined_stats[3]==9);
+    uint32_t refined[2];
+    assert(bf_refine(v,3,valid,3,ids,2,4,4,refined,2)==1 && refined[0]==2);
     return 0;
 }

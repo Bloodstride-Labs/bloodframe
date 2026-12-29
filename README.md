@@ -304,3 +304,26 @@ Use one partial state per batch. The optional third argument takes keyValid and 
 Each state has strictly increasing signed int32 labels and four int64 slots per label, in count, sum, minimum, maximum order. Merge any two states with the same measure and units. The result owns its storage. Empty partitions are valid. Merging is linear in the number of input groups.
 
 The [C example](examples/basic.c) calls bf_merge_groups with separate label and statistics destinations. For A and B labels reserve A+B labels and 4(A+B) stats slots. The return value is the number of merged labels. Invalid shape, ordering, values or capacity return −1 before any writes. A merged count over 4,294,967,295 returns −2, keeping all sums of int32 amounts representable in signed int64. The browser adapter has a 128 MiB per-call limit.
+
+## Explain and execute a column scan
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const data = api.table([
+  {name:'shop', type:'int32', values:Int32Array.of(3, 7, 3)},
+  {name:'amount', type:'int32', values:Int32Array.of(4, -1, 5)}
+])
+const query = api.plan(data.schema, {
+  where:[{name:'amount', min:0}],
+  aggregate:{by:'shop', value:'amount'}
+})
+console.log(query.explain())
+console.log([...query.runBatch(data).state.stats]) // [2n, 9n, 4n, 5n]
+~~~
+
+Compile once with at most 1,024 named fields and 128 inclusive integer ranges. Filters are combined with AND. Missing filter values fail the predicate. Scan dependencies include filter-only columns and exclude unused fields. Only int32 fields can be selected or filtered. Unused utf8 fields may appear in the schema. Unsupported options and missing dependencies fail at planning time.
+
+Use an existing table or supply a synchronous reader with a length and a column(name) method returning values and optional validity bytes. Each required field is fetched at most once per batch. Return stable buffers for the duration of the call. bytesRead counts the typed arrays returned by the reader. An existing in-memory table has already paid its initial decoding cost.
+
+Without an aggregate, project selects the output columns in order. The result contains independent column arrays and batch-local source IDs. Grouping returns a mergeable state using the same missing-key and missing-value rules as partialGroups. With explicit projection, include both aggregation inputs. Additional projected fields unused by the aggregate are pruned. A second filter refines row IDs in Blood. The new C function bf_refine takes source values, validity bytes, prior IDs, inclusive bounds and a disjoint destination with room for all prior IDs. It returns the kept count or −1 before writes on invalid input.

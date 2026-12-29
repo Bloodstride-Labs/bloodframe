@@ -629,3 +629,23 @@ pub fn merge_groups(a: [i32], x: [i64], b: [i32], y: [i64],
     }
     size.to_i32()
 }
+
+// A second predicate narrows original row IDs directly. No intermediate values.
+@export("bf_refine")
+pub fn refine(values: [i32], valid: [u8], ids: [u32], low: i32, high: i32,
+              mut dst: [u32]) -> i32 {
+    if values.len > LIMIT || ids.len > LIMIT || low > high || dst.len < ids.len ||
+       (valid.len != 0 && valid.len != values.len) { return -1 }
+    for i in 0..ids.len {
+        if ids[i].to_u64() >= values.len { return -1 }
+    }
+    let used: u64 = 0
+    for i in 0..ids.len {
+        let row = ids[i].to_u64()
+        if (valid.len == 0 || valid[row] != 0) && values[row] >= low && values[row] <= high {
+            dst[used] = ids[i]
+            used += 1
+        }
+    }
+    used.to_i32()
+}

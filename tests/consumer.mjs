@@ -5,3 +5,6 @@ assert.deepEqual([...api.quality(Uint32Array.of(0),Int32Array.of(0),1)],[1,0,1])
 import {run} from '@bloodstride-labs/bloodframe/workflow'
 assert.equal(typeof run,'function')
 assert.throws(()=>api.quality(Uint32Array.of(1),Int32Array.of(0),1))
+
+const plan=api.plan([{name:'id',type:'int32'}],{project:['id']})
+assert.equal(plan.runBatch({length:1,column(){return {values:Int32Array.of(42)}}}).columns[0].values[0],42)

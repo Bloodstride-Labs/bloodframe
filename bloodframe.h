@@ -34,6 +34,7 @@ extern int32_t bf_merge_groups(const int32_t *a_ptr, size_t a_len, const int64_t
 extern int32_t bf_order(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint8_t desc, uint8_t first, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_profile(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);
 extern int32_t bf_quality(const uint32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t groups, uint32_t *out_ptr, size_t out_len);
+extern int32_t bf_refine(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, const uint32_t *ids_ptr, size_t ids_len, int32_t low, int32_t high, uint32_t *dst_ptr, size_t dst_len);
 extern int32_t bf_required(const uint8_t *flags_ptr, size_t flags_len, uint32_t rows, uint32_t *out_ptr, size_t out_len);
 extern int32_t bf_select(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int32_t low, int32_t high, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_unique(const int32_t *keys_ptr, size_t keys_len, const uint8_t *valid_ptr, size_t valid_len, uint8_t last, uint32_t *ids_ptr, size_t ids_len);

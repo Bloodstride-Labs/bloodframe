@@ -278,8 +278,107 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
     }
   }
 
+  // Resolve dependencies once, before a scanner ever opens a column.
+  function plan(schema, options={}){
+    const record = x=>x && typeof x==='object' && !Array.isArray(x)
+    function check(obj, allowed){
+      if(!record(obj)||Object.keys(obj).some(k=>!allowed.includes(k)))
+        throw TypeError('Unexpected plan option')
+    }
+    check(options,['where','project','aggregate'])
+    if(!Array.isArray(schema)||!schema.length||schema.length>1024)
+      throw TypeError('Expected 1 to 1024 schema fields')
+    const fields=new Map()
+    for(const {name,type} of schema){
+      if(typeof name!=='string'||!name.trim()||fields.has(name)||!['int32','utf8'].includes(type))
+        throw TypeError('Invalid or duplicate field')
+      fields.set(name,type)
+    }
+    const requireInt=name=>{
+      if(fields.get(name)!=='int32')throw TypeError('Expected an int32 field: '+String(name))
+      return name
+    }
+    const {where=[],aggregate}=options
+    if(!Array.isArray(where)||where.length>128)throw RangeError('Invalid predicate list')
+    const predicates=Array.from(where,term=>{
+      check(term,['name','min','max'])
+      const {name,min=-2147483648,max=2147483647}=term
+      if(![min,max].every(x=>Number.isInteger(x)&&x>=-2147483648&&x<=2147483647)||min>max)
+        throw RangeError('Expected inclusive int32 bounds')
+      return {name:requireInt(name),min,max}
+    })
+    let grouped
+    if(aggregate!==undefined){
+      check(aggregate,['by','value'])
+      grouped={by:requireInt(aggregate.by),value:requireInt(aggregate.value)}
+    }
+    const defaults=grouped?[...new Set([grouped.by,grouped.value])]:[...fields.keys()]
+    const names=options.project===undefined?defaults:options.project
+    if(!Array.isArray(names)||!names.length||new Set(names).size!==names.length)
+      throw RangeError('Expected a nonempty unique projection')
+    const project=Array.from(names,requireInt)
+    if(grouped&&(!project.includes(grouped.by)||!project.includes(grouped.value)))
+      throw TypeError('Aggregate inputs must be projected')
+    const outputs=grouped?defaults:project
+    const needed=new Set([...outputs,...predicates.map(p=>p.name)])
+    const required=[...fields.keys()].filter(name=>needed.has(name))
+
+    function explain(){
+      const nodes=[{op:'scan',columns:required.map(name=>({name,type:fields.get(name)}))}]
+      if(predicates.length)nodes.push({op:'filter',where:predicates.map(p=>({...p}))})
+      nodes.push({op:'project',columns:outputs.slice()})
+      if(grouped)nodes.push({op:'aggregate',...grouped,metrics:['count','sum','min','max']})
+      return nodes
+    }
+
+    // A source may be an existing table or a lazy {length, column(name)} reader.
+    function runBatch(batch){
+      const n=batch?.length
+      if(!Number.isInteger(n)||n<0||n>2147483647||typeof batch.column!=='function')
+        throw TypeError('Invalid batch source')
+      const cache=new Map()
+      let bytesRead=0
+      function read(name){
+        if(!cache.has(name)){
+          const {values,valid=new Uint8Array(),type='int32'}=batch.column(name)
+          columns(values,valid)
+          if(type!=='int32'||values.length!==n||(valid.length&&valid.length!==n))
+            throw RangeError('Column does not match schema: '+name)
+          bytesRead+=values.byteLength+valid.byteLength
+          cache.set(name,{values,valid})
+        }
+        return cache.get(name)
+      }
+      let ids
+      for(const {name,min,max} of predicates){
+        if(ids?.length===0)break
+        const {values,valid}=read(name)
+        ids=ids===undefined ? api.select(values,min,max,valid) :
+          call([values,valid,ids],Uint32Array,ids.length,(a,p,size)=>e.bf_refine(...a,min,max,p,size))
+      }
+      if(ids===undefined){
+        if(n>33554432)throw RangeError('Batch exceeds row ID budget')
+        ids=Uint32Array.from({length:n},(_,i)=>i)
+      }
+      function gather(name){
+        if(!ids.length)return {values:new Int32Array(),valid:new Uint8Array()}
+        const {values,valid}=read(name)
+        return api.gather(values,ids,valid)
+      }
+      if(grouped){
+        const key=gather(grouped.by)
+        const measure=grouped.value===grouped.by?key:gather(grouped.value)
+        const state=api.partialGroups(key.values,measure.values,{keyValid:key.valid,valid:measure.valid})
+        return {state,inputRows:n,selectedRows:ids.length,bytesRead}
+      }
+      const result=project.map(name=>({name,type:'int32',...gather(name)}))
+      return {ids,columns:result,inputRows:n,selectedRows:ids.length,bytesRead}
+    }
+    return Object.freeze({explain,runBatch})
+  }
+
   const api = {
-    csvReader,fromRows,table,join,
+    csvReader,fromRows,table,join,plan,
     pivot(rowKeys,colKeys,values,height,width,{valid=new Uint8Array(),maxCells=250000}={}){
       columns(values,valid)
       positive(height);positive(width)

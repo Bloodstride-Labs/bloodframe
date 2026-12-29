@@ -238,3 +238,15 @@ test "overflow at last key leaves the whole result untouched" {
     assert labels[0] == 77 && stats[0] == 77
     assert merge_groups([5],[1,8,0,0],[],[],mut labels,mut stats) == -1
 }
+
+test "predicate refinement preserves source IDs, duplicates and nulls" {
+    let values: Vec<i32> = [-8,4,6,9]
+    let valid: Vec<u8> = [1,0,1,1]
+    let ids: Vec<u32> = [2,1,0,2,3]
+    let out = Vec.filled<u32>(5,77)
+    assert refine(values,valid,ids,-8,6,mut out[0..4]) == -1
+    assert refine(values,valid,[2,4],-8,6,mut out) == -1 && out[0] == 77
+    assert refine(values,valid,ids,-8,6,mut out) == 3
+    assert out[0] == 2 && out[1] == 0 && out[2] == 2
+    assert refine(values,[],[],0,0,mut out) == 0
+}

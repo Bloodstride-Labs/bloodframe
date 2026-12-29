@@ -396,3 +396,62 @@ for(let trial=0;trial<250;trial++){
   assert.throws(()=>f.partialGroups(Int32Array.of(1),new Int32Array()))
 }
 console.log('250 randomized partition trees matched exact per-key references')
+
+{
+  const schema=['store','amount','flag','extra'].map(name=>({name,type:'int32'}))
+  const spec={where:[{name:'flag',min:1},{name:'amount',max:6}],project:['amount','store']}
+  const plan=f.plan(schema,spec)
+  const expected=[
+    {op:'scan',columns:schema.slice(0,3).map(x=>({...x}))},
+    {op:'filter',where:[{name:'flag',min:1,max:2147483647},{name:'amount',min:-2147483648,max:6}]},
+    {op:'project',columns:['amount','store']}
+  ]
+  assert.deepEqual(plan.explain(),expected)
+  spec.where[0].min=9
+  spec.project.reverse()
+  plan.explain()[0].columns.pop()
+  assert.deepEqual(plan.explain(),expected)
+  const input={store:[-7,2,3,-7,1],amount:[6,7,0,-2,3],flag:[1,1,0,2,1]}
+  const reads=[]
+  const source={length:5,column(name){
+    reads.push(name)
+    assert.notEqual(name,'extra')
+    return {values:Int32Array.from(input[name]),valid:name==='flag'?Uint8Array.of(1,1,1,1,0):new Uint8Array()}
+  }}
+  const result=plan.runBatch(source)
+  assert.deepEqual(reads,['flag','amount','store'])
+  assert.deepEqual([...result.ids],[0,3])
+  assert.deepEqual([...result.columns[0].values],[6,-2])
+  assert.equal(result.bytesRead,65)
+  const grouped=f.plan(schema,{project:['store','extra','amount'],aggregate:{by:'store',value:'amount'}})
+  assert.deepEqual(grouped.explain().at(-1),{op:'aggregate',by:'store',value:'amount',metrics:['count','sum','min','max']})
+  assert.deepEqual(grouped.runBatch(source).state.labels,Int32Array.of(-7,1,2,3))
+  const none=f.plan(schema,{where:[{name:'amount',min:99}],project:['extra']})
+  assert.equal(none.runBatch(source).selectedRows,0)
+  for(const bad of [{project:[]},{project:['other']},{project:['amount','amount']},{limit:2},
+    {where:[{name:'flag',min:2,max:1}]},{where:[{name:'flag',max:2**31}]},
+    {project:['store'],aggregate:{by:'store',value:'amount'}}])assert.throws(()=>f.plan(schema,bad))
+  assert.throws(()=>f.plan([...schema,schema[0]]))
+  assert.throws(()=>plan.runBatch({length:1,column:()=>({values:new Int32Array(2)})}))
+}
+{
+  const length=32768
+  const data={keep:new Int32Array(length),filter:new Int32Array(length)}
+  for(let i=0;i<64;i++)data['unused'+i]=new Int32Array(length)
+  data.filter[3]=1;data.keep[3]=20
+  const schema=Object.keys(data).map(name=>({name,type:'int32'}))
+  const spec={where:[{name:'filter',min:1}],project:['keep']}
+  const eager=f.table(schema.map(field=>({...field,values:data[field.name]}))).query(spec)
+  let decoded=0
+  const out=f.plan(schema,spec).runBatch({length,column(name){
+    const values=data[name].slice()
+    decoded+=values.byteLength
+    return {values}
+  }})
+  assert.deepEqual(out.ids,eager.ids)
+  assert.deepEqual(out.columns[0].values,eager.table.column('keep').values)
+  assert.equal(decoded,2*length*4)
+  assert.equal(out.bytesRead,decoded)
+  assert.ok(decoded<schema.length*length*4)
+}
+console.log('Plan snapshots, predicate dependencies and projected column reads passed')

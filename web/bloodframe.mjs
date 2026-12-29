@@ -336,15 +336,20 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       const n=batch?.length
       if(!Number.isInteger(n)||n<0||n>2147483647||typeof batch.column!=='function')
         throw TypeError('Invalid batch source')
+      return execute(batch,n,Infinity)
+    }
+    function execute(batch,n,maxBatchBytes){
       const cache=new Map()
       let bytesRead=0
       function read(name){
         if(!cache.has(name)){
+          if(n*4>maxBatchBytes-bytesRead)throw RangeError('Exceeded maxBatchBytes')
           const {values,valid=new Uint8Array(),type='int32'}=batch.column(name)
           columns(values,valid)
           if(type!=='int32'||values.length!==n||(valid.length&&valid.length!==n))
             throw RangeError('Column does not match schema: '+name)
           bytesRead+=values.byteLength+valid.byteLength
+          if(bytesRead>maxBatchBytes)throw RangeError('Exceeded maxBatchBytes')
           cache.set(name,{values,valid})
         }
         return cache.get(name)
@@ -374,7 +379,63 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       const result=project.map(name=>({name,type:'int32',...gather(name)}))
       return {ids,columns:result,inputRows:n,selectedRows:ids.length,bytesRead}
     }
-    return Object.freeze({explain,runBatch})
+    // Do not open the next batch until the consumer requests it. Closing this
+    // generator also closes the upstream iterator, including on budget errors.
+    async function* batches(source, limits={}){
+      check(limits,['maxBatchRows','maxBatchBytes','maxRows','signal'])
+      const {maxBatchRows=65536,maxBatchBytes=64*1024*1024,
+             maxRows=Number.MAX_SAFE_INTEGER,signal}=limits
+      requireLimit(maxBatchRows,1000000,'maxBatchRows')
+      requireLimit(maxBatchBytes,128*1024*1024,'maxBatchBytes')
+      requireLimit(maxRows,Number.MAX_SAFE_INTEGER,'maxRows')
+      const checkSignal=()=>signal?.throwIfAborted()
+      let offset=0
+      checkSignal()
+      for await(const batch of source){
+        checkSignal()
+        const n=batch?.length
+        if(!Number.isSafeInteger(n)||n<0||typeof batch.column!=='function')
+          throw TypeError('Invalid batch source')
+        if(n>maxBatchRows)throw RangeError('Exceeded maxBatchRows')
+        if(n>maxRows-offset)throw RangeError('Exceeded maxRows')
+        const output=execute(batch,n,maxBatchBytes)
+        checkSignal()
+        yield {offset,...output}
+        offset+=n
+        checkSignal()
+      }
+      checkSignal()
+    }
+    function requireLimit(value,max,name){
+      if(!Number.isSafeInteger(value)||value<0||value>max)
+        throw RangeError('Invalid '+name)
+    }
+
+    async function reduce(source,options={}){
+      if(!grouped)throw TypeError('Expected an aggregate plan')
+      check(options,['maxGroups','maxBatchRows','maxBatchBytes','maxRows','signal'])
+      const {maxGroups=100000,...limits}=options
+      requireLimit(maxGroups,500000,'maxGroups')
+      let state={labels:new Int32Array(),stats:new BigInt64Array()}
+      let inputRows=0,selectedRows=0,bytesRead=0,batchCount=0,peakBatchRows=0,peakBatchBytes=0
+      for await(const result of batches(source,limits)){
+        if(result.state.labels.length>maxGroups)throw RangeError('Exceeded maxGroups')
+        if(result.state.labels.length){
+          state=state.labels.length?api.mergeGroups(state,result.state):result.state
+          if(state.labels.length>maxGroups)throw RangeError('Exceeded maxGroups')
+        }
+        inputRows+=result.inputRows
+        selectedRows+=result.selectedRows
+        bytesRead+=result.bytesRead
+        batchCount++
+        if(!Number.isSafeInteger(bytesRead)||!Number.isSafeInteger(batchCount))
+          throw RangeError('Scan counters exceed safe integer range')
+        peakBatchRows=Math.max(peakBatchRows,result.inputRows)
+        peakBatchBytes=Math.max(peakBatchBytes,result.bytesRead)
+      }
+      return {state,inputRows,selectedRows,bytesRead,batchCount,peakBatchRows,peakBatchBytes}
+    }
+    return Object.freeze({explain,runBatch,batches,reduce})
   }
 
   const api = {

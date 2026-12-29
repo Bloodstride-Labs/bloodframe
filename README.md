@@ -327,3 +327,52 @@ Compile once with at most 1,024 named fields and 128 inclusive integer ranges. F
 Use an existing table or supply a synchronous reader with a length and a column(name) method returning values and optional validity bytes. Each required field is fetched at most once per batch. Return stable buffers for the duration of the call. bytesRead counts the typed arrays returned by the reader. An existing in-memory table has already paid its initial decoding cost.
 
 Without an aggregate, project selects the output columns in order. The result contains independent column arrays and batch-local source IDs. Grouping returns a mergeable state using the same missing-key and missing-value rules as partialGroups. With explicit projection, include both aggregation inputs. Additional projected fields unused by the aggregate are pruned. A second filter refines row IDs in Blood. The new C function bf_refine takes source values, validity bytes, prior IDs, inclusive bounds and a disjoint destination with room for all prior IDs. It returns the kept count or −1 before writes on invalid input.
+
+## Stream data through a query
+
+Use batches to return one result at a time, or reduce to combine grouped counts, sums and extrema as input arrives. Both accept synchronous and asynchronous iterables.
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const schema = ['shop', 'amount'].map(name => ({name, type:'int32'}))
+async function* pages() {
+  for (const [shop, amount] of [[[3,7], [4,-1]], [[3,7], [5,0]]]) {
+    yield api.table(schema.map(field => ({
+      ...field, values:Int32Array.from(field.name === 'shop' ? shop : amount)
+    })))
+  }
+}
+const where = [{name:'amount', min:0}]
+const query = api.plan(schema, {where, aggregate:{by:'shop', value:'amount'}})
+const result = await query.reduce(pages(), {maxBatchRows:2, maxGroups:50})
+console.log([...result.state.labels]) // [3, 7]
+console.log([...result.state.stats])  // [2n, 9n, 4n, 5n, 1n, 0n, 0n, 0n]
+const rows = api.plan(schema, {where, project:['amount']})
+for await (const {offset, ids, columns} of rows.batches(pages())) {
+  for (const [i,id] of ids.entries()) console.log(offset + id, columns[0].values[i])
+}
+~~~
+
+Row IDs are local to the batch. Add the numeric offset to obtain the original row number. Empty pages produce empty outputs. If a consumer breaks early, the iterator is closed. Pass an AbortSignal as signal for cancellation between batches. Pass the same signal to your data source to interrupt pending I/O.
+
+| Option | Default | Limit |
+| --- | ---: | ---: |
+| maxBatchRows | 65,536 | 1,000,000 |
+| maxBatchBytes | 64 MiB | 128 MiB |
+| maxRows | Number.MAX_SAFE_INTEGER | Number.MAX_SAFE_INTEGER |
+| maxGroups (reduce only) | 100,000 | 500,000 |
+
+All limits are nonnegative integers. The byte budget counts requested column values and validity bytes. A reader may allocate a column before its size is checked. The group limit applies to the retained state after each merge. A merge temporarily needs both inputs and space for their combined groups. Exceeding a limit rejects the query. Earlier streamed results remain valid. The source, retained results, runtime and temporary Blood buffers also contribute to process memory.
+
+### Batch size measurements
+
+Run `node tools/bench-batches.mjs` from the checkout. The benchmark generates 16,384 synthetic rows and filters on the amount. All nine runs matched an independent reference for 7,984 selected rows and 32 shops. Each final grouped state held 1,152 bytes.
+
+| Rows per batch | Batches | Peak input bytes per batch | Median elapsed | Highest process RSS |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 16,384 | 8 | 654.74 ms | 52,956 KiB |
+| 64 | 256 | 512 | 45.63 ms | 45,492 KiB |
+| 4,096 | 4 | 32,768 | 21.16 ms | 44,792 KiB |
+
+Three fresh Node 26.2.0 processes per size on Windows x64, Intel Core i5-13420H. Time covers generation, filtering and reduction. Peak RSS includes Node startup and WebAssembly through the end of reduction. Each process checks labels and every metric after measurement. Larger batches reduced per-call overhead here. Measure on your own data before choosing a size.

@@ -23,6 +23,7 @@ extern "C" {
 #endif
 
 extern int32_t bf_compact_groups(const int32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *key_valid_ptr, size_t key_valid_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);
+extern int32_t bf_csv_i32(const uint8_t *src_ptr, size_t src_len, uint32_t columns, uint8_t sep, int32_t *out_ptr, size_t out_len);
 extern int32_t bf_csv_step(const uint8_t *src_ptr, size_t src_len, int32_t state, uint8_t *actions_ptr, size_t actions_len);
 extern int32_t bf_delimited(const uint8_t *src_ptr, size_t src_len, uint8_t delimiter, int32_t state, uint8_t *actions_ptr, size_t actions_len);
 extern int32_t bf_gather(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, const uint32_t *ids_ptr, size_t ids_len, int32_t *dst_ptr, size_t dst_len, uint8_t *flags_ptr, size_t flags_len);
@@ -37,6 +38,7 @@ extern int32_t bf_profile(const int32_t *values_ptr, size_t values_len, const ui
 extern int32_t bf_quality(const uint32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t groups, uint32_t *out_ptr, size_t out_len);
 extern int32_t bf_refine(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, const uint32_t *ids_ptr, size_t ids_len, int32_t low, int32_t high, uint32_t *dst_ptr, size_t dst_len);
 extern int32_t bf_required(const uint8_t *flags_ptr, size_t flags_len, uint32_t rows, uint32_t *out_ptr, size_t out_len);
+extern int32_t bf_rollup(const int32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *key_valid_ptr, size_t key_valid_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);
 extern int32_t bf_select(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, int32_t low, int32_t high, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_unique(const int32_t *keys_ptr, size_t keys_len, const uint8_t *valid_ptr, size_t valid_len, uint8_t last, uint32_t *ids_ptr, size_t ids_len);
 extern int32_t bf_window(const int32_t *values_ptr, size_t values_len, const uint8_t *valid_ptr, size_t valid_len, uint32_t width, int64_t *out_ptr, size_t out_len);

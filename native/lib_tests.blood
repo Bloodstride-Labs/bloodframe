@@ -269,3 +269,53 @@ test "compact ranges retain null-only groups and reject wide keys before writes"
     assert out[5] == 0 && out[6] == 0 && out[7] == 0 && out[8] == 0 && out[9] == 0
     assert out[10] == 2 && out[11] == 1 && out[12] == -4 && out[13] == -4 && out[14] == -4
 }
+
+test "unique join uses stable source positions and falls back for duplicates" {
+    let right = Vec.filled<i32>(40,0)
+    for i in 0..40u64 { right[i] = i.to_i32()-20 }
+    let left: Vec<i32> = [0,-21,19,-20]
+    let scratch = Vec.filled<i32>(202,0)
+    let out = Vec.filled<i32>(10,99)
+    assert join_rows(left,[],right,[],1,mut scratch,mut out[0..7]) == -2
+    assert join_rows(left,[],right,[],0,mut scratch,mut out[0..5]) == -2
+    assert out[0] == 99
+    assert join_rows(left,[],right,[],0,mut scratch,mut out[0..0]) == 3
+    assert join_rows(left,[],right,[],0,mut scratch,mut out[0..6]) == 3
+    assert out[1] == 20 && out[3] == 39 && out[5] == 0
+    assert join_rows(left,[0,1,1,1],right,[],2,mut scratch,mut out) == 2
+    assert out[0] == 0 && out[1] == -1 && out[2] == 1 && out[3] == -1
+    right[12] = 0
+    assert join_rows(left,[],right,[],1,mut scratch,mut out) == 5
+    assert out[1] == 12 && out[3] == 20
+}
+
+test "radix rollup keeps sparse signed extremes and null-only groups" {
+    let keys: Vec<i32> = [2147483647,0,-2147483648,0,-2,2147483647]
+    let vals: Vec<i32> = [3,-1,2,7,5,9]
+    let out = Vec.filled<i64>(30,42)
+    assert rollup(keys,vals,[],[],mut out[0..29]) == -1
+    assert rollup(keys,vals,[1],[],mut out) == -1 && out[0] == 42
+    assert rollup(keys,vals,[1,1,1,1,0,1],[0,1,1,1,1,0],mut out) == 3
+    assert out[0] == -2147483648 && out[1] == 1 && out[2] == 2
+    assert out[5] == 0 && out[6] == 2 && out[7] == 6 && out[8] == -1 && out[9] == 7
+    assert out[10] == 2147483647 && out[11] == 0 && out[12] == 0
+    assert rollup([0,0],[2147483647,2147483647],[],[],mut out) == 1 && out[2] == 4294967294
+    assert rollup([],[],[],[],mut out) == 0
+}
+
+test "integer CSV handles quoted fields and rejects invalid cells" {
+    let out = Vec.filled<i32>(6,0)
+    assert csv_i32(b"\"-2147483648\",2147483647\r\n0,-3",2,44,mut out) == 2
+    assert out[0] == -2147483648 && out[1] == 2147483647 && out[2] == 0 && out[3] == -3
+    assert csv_i32(b"1\t2\n",2,9,mut out) == 1
+    assert csv_i32(b"1,2",2,44,mut out[0..1]) == -2
+    assert csv_i32(b"2147483648",1,44,mut out) == -1
+    assert csv_i32(b"-2147483649",1,44,mut out) == -1
+    assert csv_i32(b"1,\n",2,44,mut out) == -1
+    assert csv_i32(b"01",1,44,mut out) == -1
+    assert csv_i32(b"-0",1,44,mut out) == -1
+    assert csv_i32(b"1,2,3",2,44,mut out) == -1
+    assert csv_i32(b"1,2\r",2,44,mut out) == -1
+    assert csv_i32(b"\"1\n2\"",1,44,mut out) == -1
+    assert csv_i32(b"",1,44,mut out) == 0
+}

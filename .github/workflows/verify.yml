@@ -34,4 +34,5 @@ jobs:
           git diff --exit-code -- bloodframe.h
           clang -Wall -Wextra -Werror -I. examples/basic.c ./bloodframe.so -o /tmp/bloodframe-example
           LD_LIBRARY_PATH="$PWD" /tmp/bloodframe-example
+          python3 tests/native_scale.py ./bloodframe.so
           node tests/check.mjs

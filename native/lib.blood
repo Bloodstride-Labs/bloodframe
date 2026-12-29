@@ -173,6 +173,59 @@ priv fn join_slot(key: i32, right: [i32], scratch: [i32], size: u64) -> u64 {
     pos
 }
 
+// Distinct non-null right keys in a compact interval need only one
+// row address per key. Return -3 to retry with the duplicate-aware hash table.
+priv fn direct_join(left: [i32], lv: [u8], right: [i32], mode: u32,
+                    mut map: [i32], mut out: [i32]) -> i32 {
+    let n = left.len
+    let m = right.len
+    let lo = right[0].to_i64()
+    let hi = lo
+    for j in 1..m {
+        let key = right[j].to_i64()
+        if key < lo { lo = key }
+        if key > hi { hi = key }
+        if hi-lo >= (2*m).to_i64() { return -3 }
+    }
+    let span = (hi-lo+1).to_u64()
+    if span < m { return -3 }
+    for i in 0..span { map[i] = -1 }
+    for j in 0..m {
+        let at = (right[j].to_i64()-lo).to_u64()
+        if map[at] >= 0 { return -3 }
+        map[at] = j.to_i32()
+    }
+    if mode == 1 && out.len == 0 { return n.to_i32() }
+    // A unique dimension cannot expand the left side. Only count first
+    // for size queries or when a smaller destination might be sufficient.
+    if out.len < 2*n {
+        if mode == 1 { return -2 }
+        let count = 0u64
+        for i in 0..n {
+            let key = left[i].to_i64()
+            let hit = (lv.len == 0 || lv[i] != 0) && key >= lo && key <= hi &&
+                      map[(key-lo).to_u64()] >= 0
+            if hit == (mode == 0) { count += 1 }
+        }
+        if out.len == 0 { return count.to_i32() }
+        if out.len < 2*count { return -2 }
+    }
+    let used = 0u64
+    for i in 0..n {
+        let key = left[i].to_i64()
+        let id = -1i32
+        if (lv.len == 0 || lv[i] != 0) && key >= lo && key <= hi {
+            id = map[(key-lo).to_u64()]
+        }
+        if (mode == 0 && id < 0) || (mode == 2 && id >= 0) { continue }
+        out[2*used] = i.to_i32()
+        out[2*used+1] = id
+        used += 1
+    }
+    used.to_i32()
+}
+
+
 // mode 0 inner, 1 left, 2 anti. Empty output asks for the exact pair count.
 @export("bf_join")
 pub fn join_rows(left: [i32], lv: [u8], right: [i32], rv: [u8], mode: u32,
@@ -181,6 +234,10 @@ pub fn join_rows(left: [i32], lv: [u8], right: [i32], rv: [u8], mode: u32,
     let m = right.len
     if mode > 2 || n > LIMIT || m > LIMIT || (lv.len != 0 && lv.len != n) ||
        (rv.len != 0 && rv.len != m) || scratch.len < 5*m+2 { return -1 }
+    if m >= 32 && rv.len == 0 {
+        let direct = direct_join(left,lv,right,mode,mut scratch,mut out)
+        if direct != -3 { return direct }
+    }
     let size = 2*m+1
     for i in 0..size {
         scratch[2*i] = -1
@@ -697,4 +754,241 @@ pub fn compact_groups(keys: [i32], values: [i32], key_valid: [u8], valid: [u8], 
         groups += 1
     }
     groups.to_i32()
+}
+
+// Stable radix distribution over signed int32 keys. The high digit is
+// biased via the sign bit. Null keys are removed before distribution.
+@inline(always)
+priv fn roll_digit(key: i32, shift: u64) -> u64 {
+    (((key.to_i64()+2147483648).to_u64() >> shift) & 2047)
+}
+
+priv fn roll_pass(keys: [i32], shift: u64, src: [u32], mut dst: [u32]) {
+    let buckets = Vec.filled<u64>(2048,0)
+    for j in 0..src.len {
+        buckets[roll_digit(keys[src[j].to_u64()],shift)] += 1
+    }
+    let at = 0u64
+    for j in 0..2048u64 {
+        let count = buckets[j]
+        buckets[j] = at
+        at += count
+    }
+    for j in 0..src.len {
+        let id = src[j]
+        let b = roll_digit(keys[id.to_u64()],shift)
+        dst[buckets[b]] = id
+        buckets[b] += 1
+    }
+}
+
+// One five-word result slot per input row suffices for any key range.
+// Adjacent labels are written directly, avoiding a separate codes array.
+@export("bf_rollup")
+pub fn rollup(keys: [i32], values: [i32], key_valid: [u8], valid: [u8], mut out: [i64]) -> i32 {
+    let n = keys.len
+    if n > LIMIT || out.len/5 < n { return -1 }
+    let dense = compact_groups(keys,values,key_valid,valid,mut out[0..5*n])
+    if dense != -2 { return dense }
+    // Split only large sparse calls. Each partition owns a disjoint interval
+    // of labels and a fixed section of the destination. A skewed partition
+    // can request a serial retry without writing beyond that section.
+    if n >= 262144 && n <= 4000000 {
+        let result = provide { std.tasks.PoolTasks } {
+            parallel_groups(keys,values,key_valid,valid,mut out[0..5*n])
+        }
+        if result >= 0 { return result }
+    }
+    sparse_groups(keys,values,key_valid,valid,0,4294967296,mut out)
+}
+
+priv fn parallel_groups(keys: [i32], values: [i32], key_valid: [u8], valid: [u8],
+                        mut out: [i64]) -> i32 needs { std.tasks.Tasks } {
+    let low = 4294967295u64
+    let high = 0u64
+    for j in 0..keys.len {
+        if key_valid.len != 0 && key_valid[j] == 0 { continue }
+        let v = (keys[j].to_i64()+2147483648).to_u64()
+        if v < low { low = v }
+        if v > high { high = v }
+    }
+    let step = (high-low+4)/4
+    let stride = (out.len+3)/4
+    std.tasks.par_for_chunks_mut(mut out,stride,{ j: u64, mut chunk: [i64] =>
+        let last = chunk.len-1
+        let begin = low+j*step
+        let result = sparse_groups(keys,values,key_valid,valid,begin,begin+step,mut chunk[0..last])
+        chunk[last] = result.to_i64()
+    })
+    let kept = 0u64
+    for j in 0..4u64 {
+        let pos = j*stride
+        let stop = if pos+stride < out.len { pos+stride } else { out.len }
+        let groups = out[stop-1]
+        if groups < 0 { return -1 }
+        if kept != pos {
+            for i in 0..(groups.to_u64()*5) { out[kept+i] = out[pos+i] }
+        }
+        kept += groups.to_u64()*5
+    }
+    (kept/5).to_i32()
+}
+
+priv fn sparse_groups(keys: [i32], values: [i32], key_valid: [u8], valid: [u8],
+                      begin: u64, end: u64, mut out: [i64]) -> i32 {
+    let n = keys.len
+    let ids = Vec.filled<u32>(n,0)
+    let used = 0u64
+    for i in 0..n {
+        let v = (keys[i].to_i64()+2147483648).to_u64()
+        if v >= begin && v < end && (key_valid.len == 0 || key_valid[i] != 0) {
+            ids[used] = i.to_u32()
+            used += 1
+        }
+    }
+    let tmp = Vec.filled<u32>(used,0)
+    roll_pass(keys,0,ids[0..used],mut tmp[0..used])
+    roll_pass(keys,11,tmp[0..used],mut ids[0..used])
+    roll_pass(keys,22,ids[0..used],mut tmp[0..used])
+    let groups = 0u64
+    let offset = 0u64
+    for i in 0..used {
+        let row = tmp[i].to_u64()
+        let key = keys[row].to_i64()
+        if groups == 0 || out[offset] != key {
+            if groups >= out.len/5 { return -1 }
+            offset = 5*groups
+            out[offset] = key
+            for j in 1..5u64 { out[offset+j] = 0 }
+            groups += 1
+        }
+        if valid.len != 0 && valid[row] == 0 { continue }
+        let value = values[row].to_i64()
+        if out[offset+1] == 0 || value < out[offset+3] { out[offset+3] = value }
+        if out[offset+1] == 0 || value > out[offset+4] { out[offset+4] = value }
+        out[offset+1] += 1
+        out[offset+2] += value
+    }
+    groups.to_i32()
+}
+
+// Restricted numeric CSV: no header, int32 cells, optional enclosing quotes,
+// LF or CRLF. The caller discards scratch output on any negative result.
+priv fn parse_block(src: [u8], width: u64, sep: u8, mut out: [i32]) -> i32 {
+    let i = 0u64
+    let pos = 0u64
+    while i < src.len {
+        if out.len-pos < width { return -2 }
+        for col in 0..width {
+            if i >= src.len { return -1 }
+            let quoted = src[i] == 34
+            if quoted { i += 1 }
+            let neg = i < src.len && src[i] == 45
+            if neg { i += 1 }
+            let first = i
+            let value = 0i64
+            while i < src.len {
+                let b = src[i]
+                if b < 48 || b > 57 { break }
+                value = value*10 + b.to_i64()-48
+                i += 1
+                if i-first > 10 { return -1 }
+            }
+            if i == first || (src[first] == 48 && (i-first > 1 || neg)) { return -1 }
+            if neg { value = -value }
+            if value < -2147483648 || value > 2147483647 { return -1 }
+            if quoted {
+                if i == src.len || src[i] != 34 { return -1 }
+                i += 1
+            }
+            out[pos] = value.to_i32()
+            pos += 1
+            if col+1 < width {
+                if i == src.len || src[i] != sep { return -1 }
+                i += 1
+            } else if i < src.len {
+                if src[i] == 13 { i += 1 }
+                if i == src.len || src[i] != 10 { return -1 }
+                i += 1
+            }
+        }
+    }
+    (pos/width).to_i32()
+}
+
+priv fn parse_parts(src: [u8], width: u64, sep: u8, starts: [u64],
+                    mut out: [i32]) -> i32 needs { std.tasks.Tasks } {
+    let stride = 32768u64*width
+    // Reserve the first row of each chunk as a status slot until workers
+    // finish. The coordinator parses those rows after checking the status.
+    std.tasks.par_for_chunks_mut(mut out,stride,{ j: u64, mut chunk: [i32] =>
+        let begin = starts[j]
+        let end = starts[j+1]
+        let split = begin
+        while split < end && src[split] != 10 { split += 1 }
+        if split < end { split += 1 }
+        let length = chunk.len
+        let count = parse_block(src[split..end],width,sep,mut chunk[width..length])
+        chunk[0] = if count < 0 || count.to_u64()+1 != chunk.len/width { -1 } else { 1 }
+    })
+    for j in 0..(starts.len-1) {
+        let at = j*stride
+        if out[at] != 1 { return -1 }
+        let first = starts[j]
+        let stop = first
+        while stop < starts[j+1] && src[stop] != 10 { stop += 1 }
+        if stop < starts[j+1] { stop += 1 }
+        if parse_block(src[first..stop],width,sep,mut out[at..at+width]) != 1 { return -1 }
+    }
+    (out.len/width).to_i32()
+}
+
+@export("bf_csv_i32")
+pub fn csv_i32(src: [u8], columns: u32, sep: u8, mut out: [i32]) -> i32 {
+    let width = columns.to_u64()
+    if width == 0 || width > 1024 || out.len/width > LIMIT ||
+       (sep != 44 && sep != 9 && sep != 59 && sep != 124) { return -1 }
+    if src.len < 1048576 { return parse_block(src,width,sep,mut out) }
+    // Numeric fields cannot contain line breaks, even inside quotes.
+    let cuts = Vec.filled<u64>(src.len/32768+2,0)
+    let counts = Vec.filled<u64>((src.len+8191)/8192,0)
+    provide { std.tasks.PoolTasks } { line_counts(src,mut counts) }
+    let rows = 0u64
+    for block in 0..counts.len() {
+        let next = rows + counts[block]
+        if (rows >> 15) != (next >> 15) {
+            // At most one 32K-row cut can fall in an 8 KiB byte block.
+            let needed = 32768 - rows%32768
+            let pos = block*8192
+            while needed > 0 && pos < src.len {
+                if src[pos] == 10 { needed -= 1 }
+                pos += 1
+            }
+            cuts[next/32768] = pos
+        }
+        rows = next
+    }
+    if src[src.len-1] != 10 { rows += 1 }
+    if rows > out.len/width { return -2 }
+    let parts = (rows+32767)/32768
+    cuts[parts] = src.len
+    provide { std.tasks.PoolTasks } {
+        parse_parts(src,width,sep,cuts[0..parts+1],mut out[0..rows*width])
+    }
+}
+
+// Count independent byte ranges before locating the exact row boundaries.
+// The parser still verifies every field, separator and row terminator.
+priv fn line_counts(src: [u8], mut counts: [u64]) needs { std.tasks.Tasks } {
+    std.tasks.par_for_chunks_mut(mut counts,32,{ part: u64, mut chunk: [u64] =>
+        for j in 0..chunk.len {
+            let start = (part*32+j)*8192
+            let stop = if start+8192 < src.len { start+8192 } else { src.len }
+            let count = 0u64
+            for i in start..stop {
+                if src[i] == 10 { count += 1 }
+            }
+            chunk[j] = count
+        }
+    })
 }

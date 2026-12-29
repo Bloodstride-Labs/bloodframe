@@ -319,3 +319,16 @@ test "integer CSV handles quoted fields and rejects invalid cells" {
     assert csv_i32(b"\"1\n2\"",1,44,mut out) == -1
     assert csv_i32(b"",1,44,mut out) == 0
 }
+
+test "record-aligned CSV parses four-digit prefixes and rejects lookalikes" {
+    let out = Vec.filled<i32>(6,0)
+    assert csv_block(b"1234,98765\n\"-2147483648\",2147483647",2,44,mut out) == 2
+    assert out[0] == 1234 && out[1] == 98765 && out[2] == -2147483648 && out[3] == 2147483647
+    assert csv_block(b"1:34",1,44,mut out) == -1
+    assert csv_block(b"0000",1,44,mut out) == -1
+    assert csv_block(b"-0001",1,44,mut out) == -1
+    assert csv_block(b"12345678901",1,44,mut out) == -1
+    assert csv_block(b"2147483648",1,44,mut out) == -1
+    assert csv_block(b"1,2",2,44,mut out[0..1]) == -2
+    assert csv_block(b"1,2",0,44,mut out) == -1
+}

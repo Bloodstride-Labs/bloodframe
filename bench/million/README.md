@@ -1,5 +1,7 @@
 # One million rows
 
+This report covers the earlier single-instance Wasm adapter. See [paired worker-pool results](../wasm-csv/README.md) for the newer implementation.
+
 [Raw nanosecond samples and environment](measurements.json) · [Python comparison](../../tools/scale.py) · [Launch order](../../tools/scale_study.py) · [WebAssembly check](../../tools/scale_csv.mjs)
 
 ## Results

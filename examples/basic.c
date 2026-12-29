@@ -59,5 +59,6 @@ int main(void) {
     const uint8_t numeric[]="1,\"-4\"\r\n3,0";
     int32_t readings[4];
     assert(bf_csv_i32(numeric,sizeof(numeric)-1,2,44,readings,4)==2 && readings[1]==-4);
+    assert(bf_csv_block(numeric,sizeof(numeric)-1,2,44,readings,4)==2 && readings[1]==-4);
     return 0;
 }

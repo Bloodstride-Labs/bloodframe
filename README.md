@@ -251,3 +251,22 @@ The Blood hash join returns original position pairs. The new table carries all l
 ## Roll through interleaved observations
 
 `api.groupedRolling(keys,values,groups,width,valid)` emits pairs of int64 sums and valid counts in source order. Keys are dense Uint32Array codes, values are Int32Array, and validity is an optional Uint8Array. A width of three includes the current and previous two rows for that key. A null occupies a position but adds nothing. Partial first windows are included. Use the count to distinguish an all-null window from a measured zero. The native bf_group_window call uses n + groups uint32 scratch slots and 2n int64 output slots, with no per-group width allocation.
+
+## Find the largest transactions per group
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const keys = Uint32Array.of(0, 1, 0, 1, 0)
+const amounts = Int32Array.of(5, 0, 5, -2, 7)
+const {offsets, ids} = api.groupedTopK(keys, amounts, 3, 2)
+console.log([...offsets]) // [0, 2, 4, 4]
+console.log([...ids])     // [4, 0, 1, 3]
+console.log([...api.gather(amounts, ids).values]) // [7, 5, 0, -2]
+~~~
+
+Group g owns the IDs from offsets[g] up to offsets[g+1], excluding the latter. Empty groups have equal offsets. Values descend within a group. Equal amounts prefer the earlier source row, so row 0 wins the tie with row 2. Zero k returns no rows. The optional fifth argument accepts keyValid and valid byte arrays. Empty arrays mean all present. A zero byte excludes that row. Only missing keys may have a code outside the dense group range.
+
+The [C example](examples/basic.c) uses bf_group_topk. Supply disjoint buffers with N rows, G positive groups and K requested rows per group. The function returns the count or −1 on invalid shapes, keys or capacity before writing. The destination contains G+1 offsets followed by original row IDs. Allocate **2G + 1 + min(N, G × K)** uint32 slots including scratch. The JavaScript adapter returns caller-owned views and keeps the 128 MiB per-call limit.
+
+For one million rows, 100 groups and K = 10, the native destination needs 1,201 slots (4,804 bytes). The full bf_order index and merge scratch need 2,000,000 slots (8,000,000 bytes). These are buffer capacities, excluding input columns, host copies and runtime overhead. Full sorting also returns every row. For many sparse groups, the group counters can outweigh the savings.

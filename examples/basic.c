@@ -34,5 +34,8 @@ int main(void) {
     uint32_t state[5];
     assert(bf_group_window(k,3,v,3,valid,3,2,2,state,5,out,6)==3);
     assert(out[2]==3 && out[3]==1 && out[4]==4);
+    uint32_t best[7];
+    assert(bf_group_topk(k,3,v,3,NULL,0,valid,3,2,1,best,7)==2);
+    assert(best[0]==0 && best[1]==1 && best[2]==2 && best[3]==0 && best[4]==2);
     return 0;
 }

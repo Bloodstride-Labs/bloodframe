@@ -4,6 +4,9 @@ Filter nullable integer columns, retrieve source rows, compute grouped statistic
 
 [Order analysis roadmap](ROADMAP.md)
 
+**Try it offline** · [Reconcile returns and missing orders](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/bloodframe/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+A zero sale is a real observation. A blank amount is missing. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `East 40, West 0, missing 1`.
 
 **[Open the workbench · Join two CSV tables](https://bloodframe.vercel.app/workbench/)**
 

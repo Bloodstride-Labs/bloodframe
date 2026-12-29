@@ -27,3 +27,6 @@ assert.equal(report2.groups[1].min,0)
 assert.equal(JSON.parse(JSON.stringify(report2)).details[2].sum,'7')
 assert.throws(()=>run(orders,'region','amount','absent'))
 assert.deepEqual(run([],'region','amount','category').total,{count:0,sum:'0'})
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')

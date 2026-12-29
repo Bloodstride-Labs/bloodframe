@@ -82,8 +82,33 @@ def numeric():
         assert lib.bf_csv_i32(bytes(bad),len(bad),3,44,*buf(out))==-1
 
 
-if __name__=="__main__":
+def digits():
+    out = array("i",[0])*8
+    for digits in range(1,11):
+        for negative in (False, True):
+            for quoted in (False, True):
+                for _ in range(20):
+                    x = rng.randrange(10**(digits-1),min(2147483648,10**digits))
+                    if negative:
+                        x = -x
+                    first = f'"{x}"' if quoted else str(x)
+                    raw = (first+',123456789\n').encode()
+                    assert lib.bf_csv_i32(raw,len(raw),2,44,*buf(out)) == 1
+                    assert out[0]==x and out[1]==123456789
+    # Malformed bytes in every fast-path position must reject the whole record.
+    for pos in range(8):
+        for value in range(256):
+            if 48<=value<=57 or (pos==0 and value==45):
+                continue
+            raw = bytearray(b'12345678,9\n')
+            raw[pos] = value
+            assert lib.bf_csv_i32(bytes(raw),len(raw),2,44,*buf(out)) == -1
+    print('Signed digit widths and 1,967 malformed lane checks passed')
+
+
+if __name__ == "__main__":
     joins()
     groups()
     numeric()
     print("360 join cases, parallel and skewed rollups, and CSV block boundaries passed")
+    digits()

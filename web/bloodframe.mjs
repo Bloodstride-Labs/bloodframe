@@ -538,21 +538,7 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
   // Bulk integer tables have no missing cells or embedded newlines.
   // A required header guards the column order before parsing any records.
   function numericCsv(bytes,names,{delimiter=',',maxRows=1000000}={}){
-    if(!(bytes instanceof Uint8Array)||!Array.isArray(names)||!names.length||names.length>1024||
-       new Set(names).size!==names.length||!Number.isInteger(maxRows)||maxRows<0||maxRows>2147483647||
-       ![',',';','|','\t'].includes(delimiter))
-      throw TypeError('Invalid numeric CSV options')
-    for(const name of names){
-      if(typeof name!=='string'||!name.trim()||!name.isWellFormed()||/[\r\n"\0]/.test(name)||name.includes(delimiter))
-        throw TypeError('Expected unique plain column names')
-    }
-    const header=new TextEncoder().encode(names.join(delimiter))
-    let at=header.length
-    if(!header.every((v,i)=>v===bytes[i]))throw RangeError('Unexpected header')
-    if(at!==bytes.length){
-      if(bytes[at]===13)at++
-      if(bytes[at++]!==10)throw RangeError('Unexpected header')
-    }
+    const at=numericStart(bytes,names,delimiter,maxRows)
     const input=bytes.subarray(at),width=names.length
     const capacity=Math.min(Math.ceil(input.length/2),maxRows*width)
     const values=call([input],Int32Array,capacity,(a,p,n)=>{
@@ -754,4 +740,23 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
     }
   }
   return api
+}
+
+export function numericStart(bytes,names,delimiter,maxRows){
+  if(!(bytes instanceof Uint8Array)||!Array.isArray(names)||!names.length||names.length>1024||
+     new Set(names).size!==names.length||!Number.isInteger(maxRows)||maxRows<0||maxRows>2147483647||
+     ![',',';','|','\t'].includes(delimiter))
+    throw TypeError('Invalid numeric CSV options')
+  for(const name of names){
+    if(typeof name!=='string'||!name.trim()||!name.isWellFormed()||/[\r\n"\0]/.test(name)||name.includes(delimiter))
+      throw TypeError('Expected unique plain column names')
+  }
+  const header=new TextEncoder().encode(names.join(delimiter))
+  let at=header.length
+  if(!header.every((v,i)=>v===bytes[i]))throw RangeError('Unexpected header')
+  if(at!==bytes.length){
+    if(bytes[at]===13)at++
+    if(bytes[at++]!==10)throw RangeError('Unexpected header')
+  }
+  return at
 }

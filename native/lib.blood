@@ -887,6 +887,38 @@ priv fn parse_block(src: [u8], width: u64, sep: u8, mut out: [i32]) -> i32 {
             if neg { i += 1 }
             let first = i
             let value = 0i64
+            // Each lane below 48 or above 57 sets its high bit. Mask
+            // high bytes before addition/subtraction so no carry crosses
+            // lanes. Read only when a complete eight-byte word remains.
+            if src.len-i >= 8 {
+                let word = std.bytes.load_u64_le(src,i)
+                let lo = word & 0x7f7f7f7f7f7f7f7fu64
+                let bad = (word | (lo+0x4646464646464646u64) |
+                           (0xafafafafafafafafu64-lo)) & 0x8080808080808080u64
+                if (bad & 128) == 0 {
+                    let digits = std.u64.trailing_zeros(bad) >> 3
+                    let packed = (word & 0x0f0f0f0f0f0f0f0fu64) << ((8-digits)*8)
+                    let pairs = (packed*10 + (packed >> 8)) & 0x00ff00ff00ff00ffu64
+                    let quads = (pairs*100 + (pairs >> 16)) & 0x0000ffff0000ffffu64
+                    value = ((quads & 65535)*10000 + (quads >> 32)).to_i64()
+                    i += digits
+                    // Up to seven digits fit int32 by construction. Validate
+                    // both grammar and delimiter from the word we already
+                    // loaded. Long numbers and quoted fields use the tail.
+                    if digits < 8 && !quoted {
+                        if (word & 255) == 48 && (digits > 1 || neg) { return -1 }
+                        let stop = (word >> (digits*8)) & 255
+                        let expected = if col+1 == width { 10u64 } else { sep.to_u64() }
+                        if stop == expected {
+                            out[pos] = if neg { (-value).to_i32() } else { value.to_i32() }
+                            pos += 1
+                            i += 1
+                            continue
+                        }
+                    }
+                }
+            }
+            // Short tails and the last two digits of int32 extremes.
             while i < src.len {
                 let b = src[i]
                 if b < 48 || b > 57 { break }
@@ -991,4 +1023,14 @@ priv fn line_counts(src: [u8], mut counts: [u64]) needs { std.tasks.Tasks } {
             chunk[j] = count
         }
     })
+}
+
+// For a worker that already owns a record-aligned partition. No second
+// line-count pass or nested worker pool. Discard output on failure.
+@export("bf_csv_block")
+pub fn csv_block(src: [u8], columns: u32, sep: u8, mut out: [i32]) -> i32 {
+    let width = columns.to_u64()
+    if width == 0 || width > 1024 || out.len/width > LIMIT ||
+       (sep != 44 && sep != 9 && sep != 59 && sep != 124) { return -1 }
+    parse_block(src,width,sep,mut out)
 }

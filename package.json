@@ -12,7 +12,8 @@
     ".": "./node.mjs",
     "./workflow": "./tools/analyze.mjs",
     "./kernel.wasm": "./web/bloodframe.wasm",
-    "./browser": "./web/bloodframe.mjs"
+    "./browser": "./web/bloodframe.mjs",
+    "./parallel": "./web/parallel.mjs"
   },
   "files": [
     "web/bloodframe.wasm",
@@ -20,6 +21,8 @@
     "node.mjs",
     "LICENSE",
     "README.md",
-    "web/bloodframe.mjs"
+    "web/bloodframe.mjs",
+    "web/parallel.mjs",
+    "web/csv-worker.mjs"
   ]
 }

@@ -23,6 +23,7 @@ extern "C" {
 #endif
 
 extern int32_t bf_compact_groups(const int32_t *keys_ptr, size_t keys_len, const int32_t *values_ptr, size_t values_len, const uint8_t *key_valid_ptr, size_t key_valid_len, const uint8_t *valid_ptr, size_t valid_len, int64_t *out_ptr, size_t out_len);
+extern int32_t bf_csv_block(const uint8_t *src_ptr, size_t src_len, uint32_t columns, uint8_t sep, int32_t *out_ptr, size_t out_len);
 extern int32_t bf_csv_i32(const uint8_t *src_ptr, size_t src_len, uint32_t columns, uint8_t sep, int32_t *out_ptr, size_t out_len);
 extern int32_t bf_csv_step(const uint8_t *src_ptr, size_t src_len, int32_t state, uint8_t *actions_ptr, size_t actions_len);
 extern int32_t bf_delimited(const uint8_t *src_ptr, size_t src_len, uint8_t delimiter, int32_t state, uint8_t *actions_ptr, size_t actions_len);

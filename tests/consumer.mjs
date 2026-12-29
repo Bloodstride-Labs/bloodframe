@@ -22,3 +22,10 @@ assert.deepEqual([...compact.stats],[2n,4294967294n,2147483647n,2147483647n])
 
 const numeric=api.numericCsv(new TextEncoder().encode('a,b\n2,0\n'),['a','b'])
 assert.deepEqual([...numeric.values],[2,0])
+
+import {createCsvPool} from '@bloodstride-labs/bloodframe/parallel'
+const pool=await createCsvPool({workers:2})
+try{
+  const result=await pool.numericCsv(new TextEncoder().encode('x\n-1234567\n89123456\n'),['x'])
+  assert.deepEqual([...result.values],[-1234567,89123456])
+}finally{await pool.close()}

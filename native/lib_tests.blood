@@ -250,3 +250,22 @@ test "predicate refinement preserves source IDs, duplicates and nulls" {
     assert out[0] == 2 && out[1] == 0 && out[2] == 2
     assert refine(values,[],[],0,0,mut out) == 0
 }
+
+test "compact ranges retain null-only groups and reject wide keys before writes" {
+    let out = Vec.filled<i64>(25,77)
+    let keys: Vec<i32> = [-2,0,-2,2,99]
+    let vals: Vec<i32> = [2147483647,0,2147483647,-4,3]
+    let flags: Vec<u8> = [1,1,1,1,0]
+    assert compact_groups(keys,vals,flags,[],mut out[0..24]) == -2
+    assert compact_groups([-2147483648,2147483647],[0,0],[],[],mut out) == -2
+    assert compact_groups(keys,vals,[1],[],mut out) == -1
+    assert compact_groups(keys,vals,[],[1],mut out) == -1
+    assert compact_groups(keys,[],[],[],mut out) == -1
+    assert compact_groups([1],[1],[0],[],mut out) == 0
+    assert compact_groups([],[],[],[],mut out) == 0
+    assert out[0] == 77 && out[1] == 77 && out[24] == 77
+    assert compact_groups(keys,vals,flags,[1,0,1,1,1],mut out) == 3
+    assert out[0] == -2 && out[1] == 2 && out[2] == 4294967294
+    assert out[5] == 0 && out[6] == 0 && out[7] == 0 && out[8] == 0 && out[9] == 0
+    assert out[10] == 2 && out[11] == 1 && out[12] == -4 && out[13] == -4 && out[14] == -4
+}

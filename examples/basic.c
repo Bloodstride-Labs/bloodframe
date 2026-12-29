@@ -48,5 +48,10 @@ int main(void) {
     assert(joined_keys[0]==-2 && joined_stats[1]==5 && joined_stats[2]==-4 && joined_stats[3]==9);
     uint32_t refined[2];
     assert(bf_refine(v,3,valid,3,ids,2,4,4,refined,2)==1 && refined[0]==2);
+    int64_t compact[15];
+    assert(bf_compact_groups(v,3,v,3,NULL,0,NULL,0,compact,15)==-2);
+    int32_t compact_keys[]={-1,1,-1};
+    assert(bf_compact_groups(compact_keys,3,v,3,NULL,0,NULL,0,compact,15)==2);
+    assert(compact[0]==-1 && compact[1]==2 && compact[5]==1 && compact[6]==1);
     return 0;
 }

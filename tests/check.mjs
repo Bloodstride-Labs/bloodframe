@@ -199,6 +199,22 @@ for(let n=0;n<100;n++){
 }
 
 {
+  const opts={types:{'name, with comma':'utf8',amount:'int32'}}
+  const source=f.fromRows([['name, with comma','amount']],opts)
+  const reader=f.csvReader(opts)
+  for(const chunk of source.csvChunks())reader.push(chunk)
+  const roundTrip=reader.finish()
+  assert.deepEqual(roundTrip.schema,[
+    {name:'name, with comma',type:'utf8'},
+    {name:'amount',type:'int32'}
+  ])
+  assert.deepEqual(roundTrip.column('name, with comma').values,[])
+  assert.deepEqual(roundTrip.column('amount').values,new Int32Array())
+  assert.deepEqual([...roundTrip.column('name, with comma').valid],[])
+  assert.deepEqual([...roundTrip.column('amount').valid],[])
+}
+
+{
   const g=Uint32Array.of(0,1,0,0,1),c=Uint32Array.of(1,0,1,2,0)
   const v=Int32Array.of(3,-4,-3,100,-4),ok=Uint8Array.of(1,1,1,0,1)
   const result=f.pivot(g,c,v,2,3,{valid:ok})

@@ -644,6 +644,26 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       columns(values,valid)
       if(keys.length!==values.length || (valid.length&&valid.length!==keys.length))
         throw RangeError('Mismatched group columns')
+      if(keyValid.length&&keyValid.length!==keys.length)throw RangeError('Mismatched key validity')
+      // Dense ranges avoid sorting and a separate array of selected IDs.
+      // A sparse result is signalled before any output writes.
+      if(keys.length){
+        let sparse=false
+        const capacity=5*Math.min(65536,Math.max(256,keys.length*2))
+        const packed=call([keys,values,keyValid,valid],BigInt64Array,capacity,(args,p,n)=>{
+          const groups=e.bf_compact_groups(...args,p,n)
+          if(groups===-2){sparse=true;return 0}
+          return groups*5
+        })
+        if(!sparse){
+          const labels=new Int32Array(packed.length/5),stats=new BigInt64Array(labels.length*4)
+          for(let j=0;j<labels.length;j++){
+            labels[j]=Number(packed[5*j])
+            for(let k=0;k<4;k++)stats[4*j+k]=packed[5*j+k+1]
+          }
+          return {labels,stats}
+        }
+      }
       const {labels,codes,ids}=api.groupIndex(keys,keyValid)
       const selected=valid.length?api.required(keys.length,[keyValid,valid]):ids
       const stats=labels.length?api.group(codes,values,selected,labels.length):new BigInt64Array()

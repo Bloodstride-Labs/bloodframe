@@ -649,3 +649,52 @@ pub fn refine(values: [i32], valid: [u8], ids: [u32], low: i32, high: i32,
     }
     used.to_i32()
 }
+
+// An integer range can be much smaller than the input. Store one accumulator
+// per slot, then compact in signed key order. -1 count denotes an unseen key,
+// zero denotes a present key whose values are all null. Fall back to the
+// stable index when the caller's workspace would not fit the range.
+@export("bf_compact_groups")
+pub fn compact_groups(keys: [i32], values: [i32], key_valid: [u8], valid: [u8], mut out: [i64]) -> i32 {
+    let n = keys.len
+    if n > LIMIT || values.len != n || (key_valid.len != 0 && key_valid.len != n) ||
+       (valid.len != 0 && valid.len != n) { return -1 }
+    let low = 2147483647i64
+    let high = -2147483648i64
+    for i in 0..n {
+        if key_valid.len != 0 && key_valid[i] == 0 { continue }
+        let v = keys[i].to_i64()
+        if v < low { low = v }
+        if v > high { high = v }
+    }
+    if high < low { return 0 }
+    let span = (high - low + 1).to_u64()
+    if span > out.len/5 { return -2 }
+    for j in 0..span { out[5*j+1] = -1 }
+    for i in 0..n {
+        if key_valid.len != 0 && key_valid[i] == 0 { continue }
+        let at = 5*(keys[i].to_i64()-low).to_u64()
+        if out[at+1] < 0 {
+            out[at+1] = 0
+            out[at+2] = 0
+            out[at+3] = 0
+            out[at+4] = 0
+        }
+        if valid.len != 0 && valid[i] == 0 { continue }
+        let x = values[i].to_i64()
+        if out[at+1] == 0 || x < out[at+3] { out[at+3] = x }
+        if out[at+1] == 0 || x > out[at+4] { out[at+4] = x }
+        out[at+1] += 1
+        out[at+2] += x
+    }
+    let groups = 0u64
+    for j in 0..span {
+        if out[5*j+1] < 0 { continue }
+        out[5*groups] = low + j.to_i64()
+        if groups != j {
+            for k in 1..5u64 { out[5*groups+k] = out[5*j+k] }
+        }
+        groups += 1
+    }
+    groups.to_i32()
+}

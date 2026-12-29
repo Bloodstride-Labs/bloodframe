@@ -459,3 +459,28 @@ console.log('Plan snapshots, predicate dependencies and projected column reads p
 await import('./batches.mjs')
 
 await import('./scan-csv.mjs')
+
+// Exercise both sides of the compact-range cutoff with null-only keys.
+for(let i=0;i<200;i++){
+  const n=1+next()%250
+  const k=Int32Array.from({length:n},()=>next()%41-20)
+  if(i%2===0){k[0]=-2147483648;k[n-1]=2147483647}
+  const v=Int32Array.from(k,()=>next()|0)
+  const keyValid=Uint8Array.from(k,()=>Number(next()%5!==0))
+  const valid=Uint8Array.from(k,()=>Number(next()%3!==0))
+  const ref=new Map()
+  for(let j=0;j<n;j++){
+    if(!keyValid[j])continue
+    if(!ref.has(k[j]))ref.set(k[j],[])
+    if(valid[j])ref.get(k[j]).push(BigInt(v[j]))
+  }
+  const labels=[...ref.keys()].sort((a,b)=>a-b)
+  const stats=labels.flatMap(key=>{
+    const a=ref.get(key).sort((x,y)=>x===y?0:x<y?-1:1)
+    return [BigInt(a.length),a.reduce((s,x)=>s+x,0n),a[0]??0n,a.at(-1)??0n]
+  })
+  const state=f.partialGroups(k,v,{keyValid,valid})
+  assert.deepEqual([...state.labels],labels)
+  assert.deepEqual([...state.stats],stats)
+}
+console.log('200 compact and sparse aggregation comparisons passed')

@@ -16,3 +16,6 @@ for await(const result of plan.batches([{length:1,column:()=>({values:Int32Array
 const source=[new TextEncoder().encode('note,id\nabc,10\n')]
 const scanned=await plan.batches(plan.csv(source)).next()
 assert.equal(scanned.value.columns[0].values[0],10)
+
+const compact=api.partialGroups(Int32Array.of(7,7),Int32Array.of(2147483647,2147483647))
+assert.deepEqual([...compact.stats],[2n,4294967294n,2147483647n,2147483647n])

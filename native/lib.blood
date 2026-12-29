@@ -536,3 +536,27 @@ pub fn group_topk(keys: [u32], values: [i32], key_valid: [u8], valid: [u8],
     }
     dst[g].to_i32()
 }
+
+// Stable signed sort provides a compact dictionary even when the key range
+// spans all of int32. Reuse the second half of the sort workspace for codes.
+@export("bf_group_index")
+pub fn group_index(keys: [i32], valid: [u8], mut out: [u32]) -> i32 {
+    let n = keys.len
+    if n > LIMIT || out.len < 3*n+1 || (valid.len != 0 && valid.len != n) { return -1 }
+    if order(keys,valid,0,0,mut out[0..2*n]) < 0 { return -1 }
+    for i in 0..n { out[n+i] = 4294967295 }
+    let groups: u64 = 0
+    let used: u64 = 0
+    while used < n {
+        let row = out[used].to_u64()
+        if valid.len != 0 && valid[row] == 0 { break }
+        if used == 0 || keys[row] != keys[out[used-1].to_u64()] {
+            out[2*n+groups] = used.to_u32()
+            groups += 1
+        }
+        out[n+row] = (groups-1).to_u32()
+        used += 1
+    }
+    out[2*n+groups] = used.to_u32()
+    groups.to_i32()
+}

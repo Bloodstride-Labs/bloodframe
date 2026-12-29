@@ -369,6 +369,19 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       return call([keys,values,valid],Uint32Array,3*positive(groups),(a,d,n)=>
         3*e.bf_quality(...a,groups,d,n))
     },
+    groupIndex(keys,valid=new Uint8Array()){
+      columns(keys,valid)
+      const n=keys.length
+      const result=call([keys,valid],Uint32Array,3*n+1,(args,p,capacity)=>{
+        const groups=e.bf_group_index(...args,p,capacity)
+        return groups<0 ? -1 : 2*n+groups+1
+      })
+      const offsets=result.subarray(2*n)
+      const ids=result.subarray(0,offsets.at(-1))
+      const codes=result.subarray(n,2*n)
+      const labels=Int32Array.from(offsets.subarray(0,-1),start=>keys[ids[start]])
+      return {labels,ids,codes,offsets}
+    },
     group(keys,values,ids,groups) {
       if(!(keys instanceof Uint32Array && values instanceof Int32Array && ids instanceof Uint32Array)) throw TypeError('Invalid typed columns')
       return call([keys,values,ids],BigInt64Array,4*positive(groups),(a,d,n)=>4*e.bf_group(...a,groups,d,n))

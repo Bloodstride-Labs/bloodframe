@@ -270,3 +270,19 @@ Group g owns the IDs from offsets[g] up to offsets[g+1], excluding the latter. E
 The [C example](examples/basic.c) uses bf_group_topk. Supply disjoint buffers with N rows, G positive groups and K requested rows per group. The function returns the count or −1 on invalid shapes, keys or capacity before writing. The destination contains G+1 offsets followed by original row IDs. Allocate **2G + 1 + min(N, G × K)** uint32 slots including scratch. The JavaScript adapter returns caller-owned views and keeps the 128 MiB per-call limit.
 
 For one million rows, 100 groups and K = 10, the native destination needs 1,201 slots (4,804 bytes). The full bf_order index and merge scratch need 2,000,000 slots (8,000,000 bytes). These are buffer capacities, excluding input columns, host copies and runtime overhead. Full sorting also returns every row. For many sparse groups, the group counters can outweigh the savings.
+
+## Group arbitrary signed IDs without allocating by maximum key
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const keys = Int32Array.of(-10, 250000, -10)
+const {labels, ids, offsets, codes} = api.groupIndex(keys)
+console.log([...labels], [...ids], [...offsets]) // [-10, 250000] [0, 2, 1] [0, 2, 3]
+const totals = api.group(codes, Int32Array.of(3, 4, 8), ids, labels.length)
+console.log(totals[1], totals[5]) // 11n 4n
+~~~
+
+Reuse the index across measures for the same source rows. Blood sorts keys in signed ascending order and keeps source order within each group. Group g owns ids from offsets[g] up to offsets[g+1], excluding the end. Supply an optional validity byte array to omit absent keys. Their codes are 0xffffffff and their IDs are excluded. For an empty dictionary offsets is [0]. Skip group aggregation in that case.
+
+The C export bf_group_index requires 3N+1 disjoint uint32 output slots for N input keys. Row IDs start at zero, codes at N, and the G+1 boundaries at 2N. The last boundary is the number of valid IDs. The function returns G on success or −1 on an invalid shape or capacity. Sorting takes O(N log N) time and O(N) space regardless of the key range. The WebAssembly adapter copies results out of the module and enforces its 128 MiB allocation limit.

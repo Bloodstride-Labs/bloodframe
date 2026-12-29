@@ -455,3 +455,5 @@ console.log('250 randomized partition trees matched exact per-key references')
   assert.ok(decoded<schema.length*length*4)
 }
 console.log('Plan snapshots, predicate dependencies and projected column reads passed')
+
+await import('./batches.mjs')

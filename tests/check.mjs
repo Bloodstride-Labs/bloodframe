@@ -221,6 +221,15 @@ for(let n=0;n<100;n++){
   assert.deepEqual([...result.rows],[0,2,1,2,0,0])
   assert.deepEqual([...result.counts],[0,2,0,2,0,0])
   assert.deepEqual([...result.sums],[0n,0n,0n,-8n,0n,0n])
+  const extremes=f.pivot(
+    Uint32Array.of(0,0,0,0,0),
+    Uint32Array.of(0,0,1,1,2),
+    Int32Array.of(2147483647,2147483647,-2147483648,-2147483648,123),
+    1,3,{valid:Uint8Array.of(1,1,1,1,0)}
+  )
+  assert.deepEqual([...extremes.rows],[2,2,1])
+  assert.deepEqual([...extremes.counts],[2,2,0])
+  assert.deepEqual([...extremes.sums],[4294967294n,-4294967296n,0n])
   assert.deepEqual(f.topByGroup(g,v,3,2,ok),[[0,2],[1,4],[]])
   assert.throws(()=>f.pivot(g,c,v,2,3,{maxCells:5}))
   assert.throws(()=>f.pivot(g,c,v,2,2))

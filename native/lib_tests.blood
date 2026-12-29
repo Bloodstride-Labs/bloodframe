@@ -199,3 +199,16 @@ test "grouped top k ranks stable ids and excludes nulls" {
     assert group_topk(keys,amounts,present,ok,3,0,mut dst) == 0 && dst[3] == 0
     assert group_topk([],[],[],[],3,7,mut dst) == 0 && dst[1] == 0
 }
+
+test "sparse signed groups retain source order and exclude missing keys" {
+    let keys: Vec<i32> = [77,-3,77,-3,0]
+    let valid: Vec<u8> = [1,1,1,0,1]
+    let out = Vec.filled<u32>(16,42)
+    assert group_index(keys,valid,mut out[0..15]) == -1 && out[0] == 42
+    assert group_index(keys,valid[0..4],mut out) == -1 && out[0] == 42
+    assert group_index(keys,valid,mut out) == 3
+    assert out[0] == 1 && out[1] == 4 && out[2] == 0 && out[3] == 2
+    assert out[5] == 2 && out[6] == 0 && out[7] == 2 && out[8] == 4294967295
+    assert out[10] == 0 && out[11] == 1 && out[12] == 2 && out[13] == 4
+    assert group_index([],[],mut out) == 0 && out[0] == 0
+}

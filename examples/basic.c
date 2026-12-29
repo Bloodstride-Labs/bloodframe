@@ -37,5 +37,10 @@ int main(void) {
     uint32_t best[7];
     assert(bf_group_topk(k,3,v,3,NULL,0,valid,3,2,1,best,7)==2);
     assert(best[0]==0 && best[1]==1 && best[2]==2 && best[3]==0 && best[4]==2);
+    int32_t sparse_keys[]={-10,250000,-10};
+    uint32_t index_data[10];
+    assert(bf_group_index(sparse_keys,3,NULL,0,index_data,10)==2);
+    assert(index_data[0]==0 && index_data[1]==2 && index_data[2]==1);
+    assert(index_data[6]==0 && index_data[7]==2 && index_data[8]==3);
     return 0;
 }

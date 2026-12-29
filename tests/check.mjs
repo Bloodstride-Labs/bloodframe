@@ -314,3 +314,36 @@ for(let trial=0;trial<750;trial++){
   assert.throws(()=>f.groupedTopK(keys,amounts,0xffffffff,0xffffffff))
 }
 console.log('750 stable grouped top-k comparisons passed')
+
+for(let trial=0;trial<400;trial++){
+  const n=trial%151
+  const keys=Int32Array.from({length:n+2},()=>next()%11-5).subarray(1,n+1)
+  if(n>2){keys[0]=-2147483648;keys[2]=2147483647}
+  const valid=Uint8Array.from(keys,()=>trial%7 ? next()%5 : 0)
+  const byKey=new Map()
+  for(const [i,key] of keys.entries())if(valid[i]){
+    if(!byKey.has(key))byKey.set(key,[])
+    byKey.get(key).push(i)
+  }
+  const sorted=[...byKey.keys()].sort((a,b)=>a-b)
+  const index=f.groupIndex(keys,valid)
+  assert.deepEqual([...index.labels],sorted)
+  assert.deepEqual([...index.ids],sorted.flatMap(k=>byKey.get(k)))
+  assert.equal(index.offsets.length,sorted.length+1)
+  assert.equal(index.offsets.at(-1),index.ids.length)
+  for(let i=0;i<sorted.length;i++){
+    const ids=index.ids.subarray(index.offsets[i],index.offsets[i+1])
+    assert.deepEqual([...ids],byKey.get(sorted[i]))
+  }
+  assert.deepEqual([...index.codes],Array.from(keys,(k,i)=>valid[i]?sorted.indexOf(k):0xffffffff))
+  keys.fill(0)
+  assert.deepEqual([...index.labels],sorted)
+}
+{
+  const index=f.groupIndex(Int32Array.of(-5,2,-5,42),Uint8Array.of(1,1,1,0))
+  const amounts=Int32Array.of(3,4,8,90)
+  assert.deepEqual([...f.group(index.codes,amounts,index.ids,2)],[2n,11n,3n,8n,1n,4n,4n,4n])
+  assert.throws(()=>f.groupIndex(new Uint32Array(2)))
+  assert.throws(()=>f.groupIndex(new Int32Array(2),new Uint8Array(1)))
+}
+console.log('400 sparse dictionary reference cases passed')

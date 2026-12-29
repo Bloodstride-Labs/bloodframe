@@ -286,3 +286,21 @@ console.log(totals[1], totals[5]) // 11n 4n
 Reuse the index across measures for the same source rows. Blood sorts keys in signed ascending order and keeps source order within each group. Group g owns ids from offsets[g] up to offsets[g+1], excluding the end. Supply an optional validity byte array to omit absent keys. Their codes are 0xffffffff and their IDs are excluded. For an empty dictionary offsets is [0]. Skip group aggregation in that case.
 
 The C export bf_group_index requires 3N+1 disjoint uint32 output slots for N input keys. Row IDs start at zero, codes at N, and the G+1 boundaries at 2N. The last boundary is the number of valid IDs. The function returns G on success or −1 on an invalid shape or capacity. Sorting takes O(N log N) time and O(N) space regardless of the key range. The WebAssembly adapter copies results out of the module and enforces its 128 MiB allocation limit.
+
+## Merge grouped results across partitions
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const west = api.partialGroups(Int32Array.of(-8, 4), Int32Array.of(-5, 9))
+const east = api.partialGroups(Int32Array.of(-8, 10), Int32Array.of(7, 0))
+const result = api.mergeGroups(west, east)
+console.log([...result.labels])            // [-8, 4, 10]
+console.log([...result.stats.slice(0, 4)]) // [2n, 2n, -5n, 7n]
+~~~
+
+Use one partial state per batch. The optional third argument takes keyValid and valid byte masks. Missing keys are skipped. A present key with no observed measures retains four zero slots. Distinguish it from a real zero by checking the count.
+
+Each state has strictly increasing signed int32 labels and four int64 slots per label, in count, sum, minimum, maximum order. Merge any two states with the same measure and units. The result owns its storage. Empty partitions are valid. Merging is linear in the number of input groups.
+
+The [C example](examples/basic.c) calls bf_merge_groups with separate label and statistics destinations. For A and B labels reserve A+B labels and 4(A+B) stats slots. The return value is the number of merged labels. Invalid shape, ordering, values or capacity return −1 before any writes. A merged count over 4,294,967,295 returns −2, keeping all sums of int32 amounts representable in signed int64. The browser adapter has a 128 MiB per-call limit.

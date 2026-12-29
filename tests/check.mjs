@@ -347,3 +347,52 @@ for(let trial=0;trial<400;trial++){
   assert.throws(()=>f.groupIndex(new Int32Array(2),new Uint8Array(1)))
 }
 console.log('400 sparse dictionary reference cases passed')
+
+// Partition boundaries and merge order must not change exact results.
+for(let trial=0;trial<250;trial++){
+  const n=trial%119
+  const keys=Int32Array.from({length:n},(_,i)=>i%11===0?-2147483648:next()%23-11)
+  const values=Int32Array.from(keys,(_,i)=>i%5===0?2147483647:i%7===0?-2147483648:next()%91-45)
+  const keyValid=Uint8Array.from(keys,()=>next()%5)
+  const valid=Uint8Array.from(keys,()=>next()%3)
+  const expected=new Map()
+  for(let i=0;i<n;i++){
+    if(!keyValid[i])continue
+    if(!expected.has(keys[i]))expected.set(keys[i],[])
+    if(valid[i])expected.get(keys[i]).push(values[i])
+  }
+  const labels=[...expected.keys()].sort((a,b)=>a-b)
+  const stats=labels.flatMap(k=>{
+    const rows=expected.get(k)
+    return rows.length?[BigInt(rows.length),rows.reduce((a,v)=>a+BigInt(v),0n),
+      BigInt(Math.min(...rows)),BigInt(Math.max(...rows))]:[0n,0n,0n,0n]
+  })
+  const partial=(a,b)=>f.partialGroups(keys.subarray(a,b),values.subarray(a,b),
+    {keyValid:keyValid.subarray(a,b),valid:valid.subarray(a,b)})
+  const parts=[partial(0,0)]
+  for(let i=0;i<n;){
+    const end=i+1+next()%13
+    parts.push(partial(i,end))
+    i=end
+  }
+  while(parts.length>1){
+    const [a]=parts.splice(next()%parts.length,1)
+    const [b]=parts.splice(next()%parts.length,1)
+    parts.push(f.mergeGroups(a,b))
+  }
+  assert.deepEqual([...parts[0].labels],labels)
+  assert.deepEqual([...parts[0].stats],stats)
+  assert.deepEqual(parts[0],partial(0,n))
+}
+{
+  const x=f.partialGroups(Int32Array.of(9),Int32Array.of(0))
+  const empty=f.partialGroups(new Int32Array(),new Int32Array())
+  const copy=f.mergeGroups(empty,x)
+  copy.stats.fill(88n)
+  assert.deepEqual([...x.stats],[1n,0n,0n,0n])
+  assert.throws(()=>f.mergeGroups(x,{labels:x.labels,stats:BigInt64Array.of(4294967295n,0n,0n,0n)}),/uint32/)
+  assert.throws(()=>f.mergeGroups(x,{labels:x.labels,stats:BigInt64Array.of(2n,1n,0n,0n)}))
+  assert.throws(()=>f.mergeGroups(x,{labels:Int32Array.of(1,1),stats:new BigInt64Array(8)}))
+  assert.throws(()=>f.partialGroups(Int32Array.of(1),new Int32Array()))
+}
+console.log('250 randomized partition trees matched exact per-key references')

@@ -382,6 +382,34 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
       const labels=Int32Array.from(offsets.subarray(0,-1),start=>keys[ids[start]])
       return {labels,ids,codes,offsets}
     },
+    partialGroups(keys,values,{keyValid=new Uint8Array(),valid=new Uint8Array()}={}){
+      columns(keys,keyValid)
+      columns(values,valid)
+      if(keys.length!==values.length || (valid.length&&valid.length!==keys.length))
+        throw RangeError('Mismatched group columns')
+      const {labels,codes,ids}=api.groupIndex(keys,keyValid)
+      const selected=valid.length?api.required(keys.length,[keyValid,valid]):ids
+      const stats=labels.length?api.group(codes,values,selected,labels.length):new BigInt64Array()
+      return {labels,stats}
+    },
+    mergeGroups(left,right){
+      for(const item of [left,right]){
+        if(!(item?.labels instanceof Int32Array)||!(item.stats instanceof BigInt64Array)||
+           item.stats.length!==4*item.labels.length)throw TypeError('Invalid group state')
+      }
+      const capacity=left.labels.length+right.labels.length
+      let count
+      // Int64 records precede the output labels, preserving 8-byte alignment.
+      const bytes=call([left.labels,left.stats,right.labels,right.stats],Uint8Array,36*capacity,
+        (args,p)=>{
+          count=e.bf_merge_groups(...args,p+32*capacity,capacity,p,4*capacity)
+          if(count===-2)throw RangeError('Merged group count exceeds uint32')
+          if(count<0)throw RangeError('Invalid or unsorted group state')
+          return 32*capacity+4*count
+        })
+      return {labels:new Int32Array(bytes.buffer,32*capacity,count).slice(),
+        stats:new BigInt64Array(bytes.buffer,0,4*count).slice()}
+    },
     group(keys,values,ids,groups) {
       if(!(keys instanceof Uint32Array && values instanceof Int32Array && ids instanceof Uint32Array)) throw TypeError('Invalid typed columns')
       return call([keys,values,ids],BigInt64Array,4*positive(groups),(a,d,n)=>4*e.bf_group(...a,groups,d,n))

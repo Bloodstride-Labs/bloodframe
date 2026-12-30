@@ -546,3 +546,5 @@ console.log('200 compact and sparse aggregation comparisons passed')
   }
   console.log('Parallel partitions, sparse keys and skew fallback passed')
 }
+
+await import('./local_preview.mjs')

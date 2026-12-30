@@ -611,8 +611,63 @@ export async function createBloodframe(source = new URL('./bloodframe.wasm', imp
     if(filled)yield flush(true)
   }
 
+  // Local file preview. Preserve text spelling and stop on the first row
+  // beyond the preview. No claim is made about the rest of the file.
+  function localPreview(){
+    let current
+    function cancel(){
+      current?.abort()
+      current=undefined
+    }
+    async function open(file,{delimiter=',',limit=20}={}){
+      cancel()
+      if(!(file instanceof Blob))throw TypeError('Choose a local CSV file')
+      if(!Number.isInteger(limit)||limit<1||limit>20)throw RangeError('Preview up to 20 rows')
+      const consume=csvTokenizer({delimiter},65536)
+      const reader=file.stream().getReader()
+      const owner=new AbortController()
+      current=owner
+      const {signal}=owner
+      const stop=()=>{reader.cancel().catch(()=>{})}
+      signal.addEventListener('abort',stop,{once:true})
+      let names
+      const rows=[]
+      try{
+        for(;;){
+          const {value,done}=await reader.read()
+          signal.throwIfAborted()
+          const bytes=done?new Uint8Array():value
+          for(let at=0;at<bytes.length||done;at+=8192){
+            for(const row of consume(bytes.subarray(at,at+8192),!done)){
+              if(!names){
+                if(row.some(name=>!name.trim())||new Set(row).size!==row.length)
+                  throw TypeError('Expected unique nonempty CSV headers')
+                names=row
+              }else if(rows.length===limit){
+                return {names,rows,truncated:true}
+              }else{
+                rows.push(row.map(text=>text===''?null:text))
+              }
+            }
+            if(done)break
+          }
+          if(done){
+            if(!names)throw TypeError('Expected a CSV header')
+            return {names,rows,truncated:false}
+          }
+        }
+      }finally{
+        signal.removeEventListener('abort',stop)
+        if(current===owner)current=undefined
+        stop()
+        reader.releaseLock()
+      }
+    }
+    return Object.freeze({open,cancel})
+  }
+
   const api = {
-    numericCsvBatches,numericCsv,csvReader,fromRows,table,join,plan,
+    localPreview,numericCsvBatches,numericCsv,csvReader,fromRows,table,join,plan,
     pivot(rowKeys,colKeys,values,height,width,{valid=new Uint8Array(),maxCells=250000}={}){
       columns(values,valid)
       positive(height);positive(width)

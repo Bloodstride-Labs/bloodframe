@@ -2,7 +2,7 @@
 
 Filter nullable integer columns, retrieve source rows, compute grouped statistics and summarize rolling windows in Blood. [Try the interactive table](https://bloodframe.vercel.app) or [pick a task](https://github.com/Bloodstride-Labs/bloodframe/issues).
 
-[Parallel WebAssembly CSV ingestion](bench/wasm-csv/README.md) · [Million-row joins, CSV and grouping](bench/million/README.md) · [Order analysis roadmap](ROADMAP.md) · [Nullable group reports compared with pandas and Polars](bench/README.md)
+[First import and streamed CSV batches](bench/first-import/README.md) · [Parallel WebAssembly CSV ingestion](bench/wasm-csv/README.md) · [Million-row joins, CSV and grouping](bench/million/README.md) · [Order analysis roadmap](ROADMAP.md) · [Nullable group reports compared with pandas and Polars](bench/README.md)
 
 **Try it offline** · [Reconcile returns and missing orders](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/bloodframe/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
 

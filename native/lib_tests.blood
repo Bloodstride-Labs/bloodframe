@@ -332,3 +332,21 @@ test "record-aligned CSV parses four-digit prefixes and rejects lookalikes" {
     assert csv_block(b"1,2",2,44,mut out[0..1]) == -2
     assert csv_block(b"1,2",0,44,mut out) == -1
 }
+
+test "integer pages defer partial fields and bound retained input" {
+    let out = Vec.filled<i32>(6,0)
+    let at = Vec.filled<u32>(1,99)
+    assert csv_page(b"1,2\r\n3,\"-8",2,44,0,mut out,mut at)==1
+    assert at[0]==5 && out[0]==1 && out[1]==2
+    assert csv_page(b"3,\"-8\"",2,44,1,mut out,mut at)==1
+    assert at[0]==6 && out[0]==3 && out[1]==-8
+    assert csv_page(b"1,2\r",2,44,0,mut out,mut at)==0 && at[0]==0
+    assert csv_page(b"1,2\r",2,44,1,mut out,mut at)==-1
+    assert csv_page(b"123456789012345",1,44,0,mut out,mut at)==-1
+    assert csv_page(b"\"-2147483648\"\r",1,44,0,mut out,mut at)==0
+    assert csv_page(b"1,2\n",2,44,0,mut out[0..1],mut at)==-2 && at[0]==0
+    assert csv_page(b"",0,44,0,mut out,mut at)==-1
+    assert csv_page(b"",1,44,2,mut out,mut at)==-1
+    assert csv_page(b"",1,44,0,mut out,mut at[0..0])==-1
+    assert csv_page(b"",1,44,1,mut out,mut at)==0 && at[0]==0
+}

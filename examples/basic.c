@@ -60,5 +60,8 @@ int main(void) {
     int32_t readings[4];
     assert(bf_csv_i32(numeric,sizeof(numeric)-1,2,44,readings,4)==2 && readings[1]==-4);
     assert(bf_csv_block(numeric,sizeof(numeric)-1,2,44,readings,4)==2 && readings[1]==-4);
+    uint32_t consumed[1];
+    assert(bf_csv_page(numeric,sizeof(numeric)-1,2,44,0,readings,4,consumed,1)==1);
+    assert(consumed[0]==8 && readings[1]==-4);
     return 0;
 }

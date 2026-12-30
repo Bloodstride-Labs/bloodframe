@@ -1034,3 +1034,27 @@ pub fn csv_block(src: [u8], columns: u32, sep: u8, mut out: [i32]) -> i32 {
        (sep != 44 && sep != 9 && sep != 59 && sep != 124) { return -1 }
     parse_block(src,width,sep,mut out)
 }
+
+// Streaming integer input. Parse the largest prefix ending in LF, unless
+// this is the final buffer. Numeric cells cannot contain embedded newlines.
+// Negative results invalidate the destination and leave consumed untouched.
+@export("bf_csv_page")
+pub fn csv_page(src: [u8], columns: u32, sep: u8, final_chunk: u32,
+                mut out: [i32], mut consumed: [u32]) -> i32 {
+    let width = columns.to_u64()
+    if width == 0 || width > 1024 || final_chunk > 1 || consumed.len < 1 ||
+       src.len > 4294967295 || out.len/width > LIMIT ||
+       (sep != 44 && sep != 9 && sep != 59 && sep != 124) { return -1 }
+    let end = src.len
+    if final_chunk == 0 {
+        // A quoted INT32_MIN is 13 bytes, plus one delimiter and the
+        // optional CR before LF. Longer partial records cannot be valid.
+        while end > 0 && src[end-1] != 10 {
+            end -= 1
+            if src.len-end > width*14 { return -1 }
+        }
+    }
+    let rows = parse_block(src[0..end],width,sep,mut out)
+    if rows >= 0 { consumed[0] = end.to_u32() }
+    rows
+}

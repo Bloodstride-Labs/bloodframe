@@ -36,4 +36,5 @@ jobs:
           LD_LIBRARY_PATH="$PWD" /tmp/bloodframe-example
           python3 tests/native_scale.py ./bloodframe.so
           node tests/parallel_csv.mjs
+          node tests/numeric_pages.mjs
           node tests/check.mjs

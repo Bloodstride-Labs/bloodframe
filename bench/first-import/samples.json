@@ -1,0 +1,155 @@
+{
+  "node": "v26.2.0",
+  "host": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "platform": "win32",
+  "workers": 12,
+  "blockBytes": 262144,
+  "source_sha256": "6a8f0a7ee329051575faaade5ec59e7d6a498748334cc756937fd3a2ef8b1948",
+  "matrix_sha256": "918226d634003a7f4de55d32f35b86023bfdc83277a2f9741fa73391f4d20356",
+  "rows": [
+    {
+      "round": 1,
+      "mode": "stream",
+      "setup_ms": 13.335100000000011,
+      "first_ms": 17.05420000000001,
+      "firstRows": 14085,
+      "total_ms": 96.53680000000001
+    },
+    {
+      "round": 1,
+      "mode": "single",
+      "setup_ms": 7.1958000000000055,
+      "first_ms": 108.72909999999999,
+      "firstRows": 1000000,
+      "total_ms": 108.72909999999999
+    },
+    {
+      "round": 1,
+      "mode": "pool",
+      "setup_ms": 159.7898,
+      "first_ms": 196.488,
+      "firstRows": 1000000,
+      "total_ms": 196.488
+    },
+    {
+      "round": 2,
+      "mode": "single",
+      "setup_ms": 9.923100000000005,
+      "first_ms": 116.3192,
+      "firstRows": 1000000,
+      "total_ms": 116.3192
+    },
+    {
+      "round": 2,
+      "mode": "pool",
+      "setup_ms": 164.85,
+      "first_ms": 204.5459,
+      "firstRows": 1000000,
+      "total_ms": 204.5459
+    },
+    {
+      "round": 2,
+      "mode": "stream",
+      "setup_ms": 10.700400000000002,
+      "first_ms": 14.4936,
+      "firstRows": 14085,
+      "total_ms": 96.55839999999999
+    },
+    {
+      "round": 3,
+      "mode": "pool",
+      "setup_ms": 167.52480000000003,
+      "first_ms": 205.361,
+      "firstRows": 1000000,
+      "total_ms": 205.361
+    },
+    {
+      "round": 3,
+      "mode": "stream",
+      "setup_ms": 9.362000000000009,
+      "first_ms": 13.957099999999997,
+      "firstRows": 14085,
+      "total_ms": 99.6482
+    },
+    {
+      "round": 3,
+      "mode": "single",
+      "setup_ms": 8.573400000000007,
+      "first_ms": 110.75890000000001,
+      "firstRows": 1000000,
+      "total_ms": 110.75890000000001
+    },
+    {
+      "round": 4,
+      "mode": "pool",
+      "setup_ms": 171.1633,
+      "first_ms": 199.9742,
+      "firstRows": 1000000,
+      "total_ms": 199.9742
+    },
+    {
+      "round": 4,
+      "mode": "single",
+      "setup_ms": 8.867999999999995,
+      "first_ms": 111.4617,
+      "firstRows": 1000000,
+      "total_ms": 111.4617
+    },
+    {
+      "round": 4,
+      "mode": "stream",
+      "setup_ms": 8.538600000000002,
+      "first_ms": 11.896799999999999,
+      "firstRows": 14085,
+      "total_ms": 89.89829999999999
+    },
+    {
+      "round": 5,
+      "mode": "stream",
+      "setup_ms": 8.77600000000001,
+      "first_ms": 12.02600000000001,
+      "firstRows": 14085,
+      "total_ms": 98.18599999999999
+    },
+    {
+      "round": 5,
+      "mode": "pool",
+      "setup_ms": 146.88670000000002,
+      "first_ms": 185.65660000000003,
+      "firstRows": 1000000,
+      "total_ms": 185.65660000000003
+    },
+    {
+      "round": 5,
+      "mode": "single",
+      "setup_ms": 8.043399999999991,
+      "first_ms": 109.97120000000001,
+      "firstRows": 1000000,
+      "total_ms": 109.97120000000001
+    },
+    {
+      "round": 6,
+      "mode": "single",
+      "setup_ms": 9.052000000000007,
+      "first_ms": 113.55579999999999,
+      "firstRows": 1000000,
+      "total_ms": 113.55579999999999
+    },
+    {
+      "round": 6,
+      "mode": "stream",
+      "setup_ms": 15.257200000000012,
+      "first_ms": 21.728700000000003,
+      "firstRows": 14085,
+      "total_ms": 153.6767
+    },
+    {
+      "round": 6,
+      "mode": "pool",
+      "setup_ms": 168.5987,
+      "first_ms": 203.16450000000003,
+      "firstRows": 1000000,
+      "total_ms": 203.16450000000003
+    }
+  ]
+}

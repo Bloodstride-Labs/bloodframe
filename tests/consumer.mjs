@@ -29,3 +29,9 @@ try{
   const result=await pool.numericCsv(new TextEncoder().encode('x\n-1234567\n89123456\n'),['x'])
   assert.deepEqual([...result.values],[-1234567,89123456])
 }finally{await pool.close()}
+
+const pages=[]
+for await(const page of api.numericCsvBatches([new TextEncoder().encode('x\n-7\n0')],['x'])){
+  pages.push(...page.values)
+}
+assert.deepEqual(pages,[-7,0])

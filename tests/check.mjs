@@ -268,6 +268,19 @@ for(let n=0;n<100;n++){
   assert.equal(empty.length,2)
 }
 
+// Group A has zero, null, null. Its last two windows have the same sum but different valid counts.
+{
+  const keys=Uint32Array.of(0,1,0,1,0,1)
+  const values=Int32Array.of(0,5,99,7,99,11)
+  const valid=Uint8Array.of(1,1,0,1,0,1)
+  const got=f.groupedRolling(keys,values,2,2,valid)
+  assert.deepEqual([...got],[
+    0n,1n, 5n,1n,
+    0n,1n, 12n,2n,
+    0n,0n, 18n,2n
+  ])
+}
+
 {
   for(let k=0;k<160;k++){
     const keys=Uint32Array.from({length:k},()=>next()%9)
